@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import logging
 import os
+from typing import Any
 from uuid import UUID
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
@@ -11,8 +12,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.db.crud import create_session, get_session
-from app.db.database import check_db_connection, get_db, init_db
+from app.agents.graph import build_research_graph
+from app.agents.state import ResearchState
+from app.db.crud import (
+    create_session,
+    get_session,
+    mark_session_failed,
+    save_evidence_records,
+    save_papers,
+    save_planner_output,
+    save_results,
+    update_session_progress,
+)
+from app.db.database import SessionLocal, check_db_connection, get_db, init_db
 from app.db.models import ResearchSession
 from app.schemas import (
     ErrorDetailResponse,
@@ -28,6 +40,13 @@ from app.schemas import (
 logger = logging.getLogger(__name__)
 
 DEFAULT_CORS_ORIGINS: tuple[str, ...] = ("http://localhost:3000",)
+NEXT_STEP_PROGRESS: dict[str, tuple[str, int]] = {
+    "planner": ("literature", 30),
+    "literature": ("evidence", 55),
+    "evidence": ("reviewer", 75),
+    "reviewer": ("reporter", 95),
+}
+MAX_ERROR_MESSAGE_LENGTH = 1000
 
 
 def get_cors_origins() -> list[str]:
@@ -48,16 +67,174 @@ def get_cors_origins() -> list[str]:
     return origins or list(DEFAULT_CORS_ORIGINS)
 
 
-def run_research_pipeline_task(session_id: UUID) -> None:
-    """Background task hook for running the LangGraph research pipeline.
+def _format_error_message(exc: Exception) -> str:
+    """Format an exception into a concise, readable message for PostgreSQL."""
+    detail = " ".join(str(exc).split())
+    message = f"{type(exc).__name__}: {detail}" if detail else type(exc).__name__
+    if len(message) > MAX_ERROR_MESSAGE_LENGTH:
+        return message[: MAX_ERROR_MESSAGE_LENGTH - 3] + "..."
+    return message
 
-    Currently a no-op while agent nodes are being implemented. When ready,
-    open a fresh database session via ``SessionLocal()`` (never reuse the
-    request-scoped session), invoke ``build_research_graph()``, persist step
-    progress with ``update_session_progress()``, and call ``save_results()``
-    or ``mark_session_failed()`` in a ``try / except / finally`` block.
+
+def _collect_node_errors(update: dict[str, Any], collected: list[str]) -> None:
+    """Collect non-fatal errors reported by an agent node without losing prior ones."""
+    raw_errors = update.get("errors")
+    if isinstance(raw_errors, list):
+        for item in raw_errors:
+            text = str(item).strip()
+            if text:
+                collected.append(text)
+
+
+def _persist_node_output(
+    db: Session,
+    session_id: UUID,
+    node_name: str,
+    update: dict[str, Any],
+) -> None:
+    """Persist intermediate outputs emitted by a completed LangGraph node."""
+    if node_name == "planner":
+        sub_questions = update.get("sub_questions")
+        search_queries = update.get("search_queries")
+        if sub_questions is not None or search_queries is not None:
+            save_planner_output(
+                db,
+                session_id,
+                sub_questions=list(sub_questions) if sub_questions is not None else [],
+                search_queries=list(search_queries) if search_queries is not None else None,
+            )
+    elif node_name == "literature":
+        papers = update.get("papers")
+        if papers:
+            save_papers(db, session_id, papers)
+    elif node_name == "evidence":
+        evidence = update.get("evidence")
+        if evidence:
+            save_evidence_records(db, session_id, evidence)
+
+
+def _record_session_failure(session_id: UUID, error_message: str, current_step: str) -> None:
+    """Persist failed session status using a clean, independent database session."""
+    try:
+        with SessionLocal() as err_db:
+            mark_session_failed(
+                err_db,
+                session_id,
+                error_message,
+                current_step=current_step,
+            )
+    except Exception:
+        logger.exception("Failed to persist error state for research session %s.", session_id)
+
+
+def run_research_job(session_id: UUID, question: str) -> None:
+    """Execute the compiled LangGraph research pipeline in the background.
+
+    Streams per-node updates so PostgreSQL tracks live step progress
+    (``planner`` 10 -> ``literature`` 30 -> ``evidence`` 55 -> ``reviewer`` 75
+    -> ``reporter`` 95 -> ``done`` 100), persists intermediate artifacts as
+    each node completes, and atomically records completion or failure.
     """
-    logger.info("Queued research session %s (pipeline runner hook not yet wired).", session_id)
+    current_step = "planner"
+    collected_errors: list[str] = []
+    report: Any = None
+    evidence_map: Any = None
+
+    try:
+        with SessionLocal() as db:
+            started = update_session_progress(
+                db,
+                session_id,
+                status="running",
+                current_step="planner",
+                progress=10,
+                error_message=None,
+            )
+            if started is None:
+                logger.warning("Research session %s not found; skipping background job.", session_id)
+                return
+
+            initial_state: ResearchState = {
+                "session_id": str(session_id),
+                "question": question,
+                "sub_questions": [],
+                "search_queries": [],
+                "papers": [],
+                "evidence": [],
+                "claims": [],
+                "contradictions": [],
+                "research_gaps": [],
+                "errors": [],
+            }
+
+            graph = build_research_graph()
+            for chunk in graph.stream(initial_state, stream_mode="updates"):
+                if not isinstance(chunk, dict):
+                    continue
+                for node_name, raw_update in chunk.items():
+                    if node_name in NEXT_STEP_PROGRESS or node_name == "reporter":
+                        current_step = node_name
+                    update = raw_update if isinstance(raw_update, dict) else {}
+
+                    _collect_node_errors(update, collected_errors)
+                    _persist_node_output(db, session_id, node_name, update)
+
+                    if node_name == "reporter":
+                        if "report" in update:
+                            report = update["report"]
+                        if "evidence_map" in update:
+                            evidence_map = update["evidence_map"]
+                    elif node_name in NEXT_STEP_PROGRESS:
+                        next_step, next_progress = NEXT_STEP_PROGRESS[node_name]
+                        current_step = next_step
+                        progressed = update_session_progress(
+                            db,
+                            session_id,
+                            status="running",
+                            current_step=next_step,
+                            progress=next_progress,
+                        )
+                        if progressed is None:
+                            logger.warning(
+                                "Research session %s disappeared during execution; stopping.",
+                                session_id,
+                            )
+                            return
+
+            if not isinstance(report, dict):
+                if collected_errors:
+                    raise RuntimeError(
+                        "Pipeline did not produce a report. Errors: "
+                        + "; ".join(collected_errors)
+                    )
+                raise RuntimeError("Pipeline completed without producing a valid report object.")
+
+            if evidence_map is not None and not isinstance(evidence_map, dict):
+                raise RuntimeError(
+                    "Pipeline produced an invalid evidence_map payload (expected JSON object)."
+                )
+
+            if collected_errors:
+                logger.warning(
+                    "Research session %s completed with non-fatal error(s): %s",
+                    session_id,
+                    "; ".join(collected_errors),
+                )
+
+            save_results(
+                db,
+                session_id,
+                report=report,
+                evidence_map=(
+                    evidence_map if evidence_map is not None else {"nodes": [], "edges": []}
+                ),
+                status="completed",
+                current_step="done",
+                progress=100,
+            )
+    except Exception as exc:
+        logger.exception("Research session %s failed during step '%s'.", session_id, current_step)
+        _record_session_failure(session_id, _format_error_message(exc), current_step)
 
 
 @asynccontextmanager
@@ -158,7 +335,7 @@ def start_research(
 ) -> ResearchAcceptedResponse:
     """Validate a research question, persist a queued session, and schedule execution."""
     session = create_session(db, payload.question)
-    background_tasks.add_task(run_research_pipeline_task, session.id)
+    background_tasks.add_task(run_research_job, session.id, session.question)
     return ResearchAcceptedResponse(session_id=session.id, status="queued")
 
 
