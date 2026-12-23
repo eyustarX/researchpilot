@@ -113,8 +113,16 @@ def test_broken_reporter_omits_report_and_records_error() -> None:
     assert ("done", 100) not in events
 
 
-def test_live_wiring_streams_all_pipeline_steps_cleanly() -> None:
+def test_live_wiring_streams_all_pipeline_steps_cleanly(monkeypatch) -> None:
     """Default live graph wiring (non-mock) must compile and stream all 5 steps."""
+    monkeypatch.setenv("MOCK_MODE", "false")
+    monkeypatch.setenv("USE_MOCK_AGENTS", "false")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setattr(
+        "app.agents.graph.run_literature",
+        lambda state: {"papers": []},
+    )
+
     graph = build_research_graph(use_mock=False)
     initial = create_initial_state(DEFAULT_DEMO_QUESTION, session_id="sess-live-stubs")
 

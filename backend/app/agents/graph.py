@@ -53,7 +53,10 @@ def is_mock_mode(use_mock: bool | None = None) -> bool:
     """Return True when the pipeline should execute Day-1 mock agent nodes."""
     if use_mock is not None:
         return use_mock
-    return os.getenv("USE_MOCK_AGENTS", "false").strip().lower() in _TRUTHY_VALUES
+    return any(
+        os.getenv(var_name, "").strip().lower() in _TRUTHY_VALUES
+        for var_name in ("USE_MOCK_AGENTS", "MOCK_MODE", "RESEARCHPILOT_MOCK_MODE")
+    )
 
 
 def _clamp_retries(max_retries: int) -> int:
