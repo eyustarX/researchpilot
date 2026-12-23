@@ -1,16 +1,44 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 const DEMO_QUESTION =
   "How can machine learning improve road damage detection in developing countries?";
 const HISTORY_STORAGE_KEY = "researchpilot-history";
 
+interface HistoryEntry {
+  id: string;
+  question: string;
+}
+
+function readHistoryFromStorage(): HistoryEntry[] {
+  try {
+    const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!rawHistory) return [];
+    const parsed: unknown = JSON.parse(rawHistory);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is HistoryEntry =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as Record<string, unknown>).id === "string" &&
+        typeof (item as Record<string, unknown>).question === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
 export default function Home() {
   const router = useRouter();
   const [question, setQuestion] = useState("");
   const [error, setError] = useState("");
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+
+  useEffect(() => {
+    setHistory(readHistoryFromStorage());
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,30 +54,29 @@ export default function Home() {
     // Fake session ID for now; replace with the real backend response later.
     const sessionId = "demo-123";
 
-    let existingHistory: Array<{ id: string; question: string }> = [];
-    try {
-      const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
-      if (rawHistory) {
-        const parsed: unknown = JSON.parse(rawHistory);
-        if (Array.isArray(parsed)) {
-          existingHistory = parsed;
-        }
-      }
-    } catch {
-      existingHistory = [];
-    }
-
+    const existingHistory = readHistoryFromStorage();
     const updatedHistory = [
       { id: sessionId, question: trimmedQuestion },
       ...existingHistory,
     ].slice(0, 10);
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updatedHistory));
 
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updatedHistory));
+    } catch {
+      // Ignore storage errors so navigation still works when storage is blocked.
+    }
+
+    setHistory(updatedHistory);
     router.push(`/research/${sessionId}`);
   }
 
   function handleUseDemoQuestion() {
     setQuestion(DEMO_QUESTION);
+    setError("");
+  }
+
+  function handleSelectHistoryItem(savedQuestion: string) {
+    setQuestion(savedQuestion);
     setError("");
   }
 
@@ -104,6 +131,31 @@ export default function Home() {
             </button>
           </div>
         </form>
+
+        <section className="mt-8 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+          <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            Recent searches
+          </h2>
+          {history.length === 0 ? (
+            <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+              No recent searches yet.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {history.map((item, index) => (
+                <li key={`${item.id}-${index}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectHistoryItem(item.question)}
+                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-left text-sm text-zinc-800 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    {item.question}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );
