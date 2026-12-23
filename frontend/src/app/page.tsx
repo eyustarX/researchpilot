@@ -6,6 +6,17 @@ import { useRouter } from "next/navigation";
 const DEMO_QUESTION =
   "How can machine learning improve road damage detection in developing countries?";
 const HISTORY_STORAGE_KEY = "researchpilot-history";
+const SESSION_STORAGE_PREFIX = "researchpilot-session-";
+
+function generateSessionId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return String(Date.now());
+}
 
 interface HistoryEntry {
   id: string;
@@ -51,8 +62,17 @@ export default function Home() {
 
     setError("");
 
-    // Fake session ID for now; replace with the real backend response later.
-    const sessionId = "demo-123";
+    // Client-side session ID for now; replace with the real backend response later.
+    const sessionId = generateSessionId();
+
+    try {
+      localStorage.setItem(
+        `${SESSION_STORAGE_PREFIX}${sessionId}`,
+        trimmedQuestion
+      );
+    } catch {
+      // Ignore storage errors so navigation still works when storage is blocked.
+    }
 
     const existingHistory = readHistoryFromStorage();
     const updatedHistory = [
@@ -67,7 +87,7 @@ export default function Home() {
     }
 
     setHistory(updatedHistory);
-    router.push(`/research/${sessionId}`);
+    router.push(`/research/${encodeURIComponent(sessionId)}`);
   }
 
   function handleUseDemoQuestion() {

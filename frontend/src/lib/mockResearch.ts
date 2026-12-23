@@ -84,14 +84,14 @@ export const mockResearchReport: ResearchReportResponse = {
   session_id: "demo-123",
   question: DEMO_QUESTION,
   status: "completed",
-  title: "Machine Learning for Road Damage Detection in Developing Countries",
+  title: "Placeholder Research Report",
   executive_summary:
-    "Placeholder synthesis: Smartphone-based lightweight object detection models offer a low-cost path for monitoring road surface defects where dedicated inspection vehicles are unavailable. While detection accuracy is promising on paved urban roads in daylight, performance drops substantially on unpaved rural surfaces and under poor lighting, highlighting the need for localized datasets and transfer-learning adaptation.",
+    "Placeholder report. The real summary for this question will come from the backend once it is connected.",
   claims: [
     {
       claim_id: "c1",
       statement:
-        "Lightweight object detectors can run on low-cost smartphones to detect cracks and potholes on paved urban roads.",
+        "Placeholder claim 1. Extracted claims from retrieved sources will appear here once the backend is connected.",
       confidence: "high",
       citations: [
         { paper_id: "doi:10.1000/mock001", stance: "supports" },
@@ -101,7 +101,7 @@ export const mockResearchReport: ResearchReportResponse = {
     {
       claim_id: "c2",
       statement:
-        "Models trained solely on foreign highway datasets maintain strong accuracy when deployed directly in developing regions without fine-tuning.",
+        "Placeholder claim 2. Evidence-backed statements and citation stances will be populated by the reviewer agent.",
       confidence: "low",
       citations: [
         { paper_id: "doi:10.1000/mock002", stance: "supports" },
@@ -111,7 +111,7 @@ export const mockResearchReport: ResearchReportResponse = {
     {
       claim_id: "c3",
       statement:
-        "Combining dashcam imagery with smartphone accelerometer signals reduces false positives caused by shadows and surface patches.",
+        "Placeholder claim 3. Confidence levels will reflect agreement across the analyzed placeholder or real sources.",
       confidence: "moderate",
       citations: [
         { paper_id: "doi:10.1000/mock003", stance: "supports" },
@@ -121,56 +121,53 @@ export const mockResearchReport: ResearchReportResponse = {
   ],
   contradictions: [
     {
-      topic: "Cross-region transfer learning performance",
+      topic: "Placeholder contradiction topic",
       summary:
-        "One placeholder study reports strong zero-shot transfer across countries on paved arterial roads, whereas another observes a steep drop in F1-score without fine-tuning on locally captured road imagery.",
+        "Placeholder contradiction. Disagreements between retrieved sources will be summarized here once the backend is connected.",
       paper_ids: ["doi:10.1000/mock001", "doi:10.1000/mock002"],
     },
   ],
   research_gaps: [
-    "Lack of standardized benchmark datasets covering unpaved, gravel, and laterite rural roads in developing countries.",
-    "Limited field evaluations of model robustness during rainy seasons, nighttime capture, and dust occlusion.",
-    "Few cost-benefit studies measuring long-term maintenance savings from crowdsourced municipal road monitoring.",
+    "Placeholder research gap 1. Identified gaps from the literature review will appear here once the backend is connected.",
+    "Placeholder research gap 2. Areas with limited or inconclusive evidence will be listed here.",
+    "Placeholder research gap 3. Suggested directions for future investigation will be added by the reporter agent.",
   ],
   references: [
     {
       paper_id: "doi:10.1000/mock001",
-      title:
-        "Deep Learning for Road Damage Detection in Low-Resource Settings (Placeholder)",
-      authors: ["A. Researcher", "B. Author"],
+      title: "Sample Reference Source One (Placeholder)",
+      authors: ["A. Author", "B. Researcher"],
       year: 2024,
-      venue: "IEEE Access",
+      venue: "Placeholder Journal",
       source: "openalex",
       doi: "10.1000/mock001",
       url: "https://doi.org/10.1000/mock001",
       abstract:
-        "Placeholder abstract evaluating lightweight YOLOv8 models trained on smartphone dashcam imagery across paved urban streets and a small local road subset.",
+        "Placeholder abstract. Real source metadata and abstracts will come from the backend once it is connected.",
     },
     {
       paper_id: "doi:10.1000/mock002",
-      title:
-        "Cross-Regional Generalization of Automated Pavement Inspection Models (Placeholder)",
+      title: "Sample Reference Source Two (Placeholder)",
       authors: ["C. Example", "D. Scholar"],
       year: 2023,
-      venue: "Journal of Transportation Engineering",
+      venue: "Placeholder Proceedings",
       source: "crossref",
       doi: "10.1000/mock002",
       url: "https://doi.org/10.1000/mock002",
       abstract:
-        "Placeholder abstract investigating how road defect detectors pre-trained on international highway benchmarks transfer to newly sampled arterial roads.",
+        "Placeholder abstract. Real source metadata and abstracts will come from the backend once it is connected.",
     },
     {
       paper_id: "doi:10.1000/mock003",
-      title:
-        "Fusing Smartphone Vision and Accelerometer Data for Pothole Screening (Placeholder)",
+      title: "Sample Reference Source Three (Placeholder)",
       authors: ["E. Sample", "F. Writer"],
       year: 2025,
-      venue: "arXiv preprint",
+      venue: "Placeholder Preprint",
       source: "arxiv",
       doi: "10.1000/mock003",
       url: "https://doi.org/10.1000/mock003",
       abstract:
-        "Placeholder abstract proposing a multimodal mobile pipeline that pairs compressed vision inference with inertial sensor spikes to cut false alarms.",
+        "Placeholder abstract. Real source metadata and abstracts will come from the backend once it is connected.",
     },
   ],
 };

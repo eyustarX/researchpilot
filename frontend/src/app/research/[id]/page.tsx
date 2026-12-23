@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -9,6 +9,19 @@ import {
   type ResearchStatusResponse,
   type ResearchStep,
 } from "@/lib/mockResearch";
+
+const SESSION_STORAGE_PREFIX = "researchpilot-session-";
+
+const subscribeNoop = () => () => {};
+
+function readStoredQuestion(sessionId: string): string | null {
+  try {
+    const value = localStorage.getItem(`${SESSION_STORAGE_PREFIX}${sessionId}`);
+    return value && value.trim() ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 const STEP_LABELS: Record<ResearchStep, string> = {
   planner: "Planning research",
@@ -70,6 +83,13 @@ function ResearchProgressContent() {
     session_id: sessionId,
   }));
 
+  const storedQuestion = useSyncExternalStore(
+    subscribeNoop,
+    () => readStoredQuestion(sessionId),
+    () => null
+  );
+  const displayedQuestion = storedQuestion ?? statusData.question;
+
   const isTerminal =
     statusData.status === "completed" || statusData.status === "failed";
 
@@ -109,7 +129,7 @@ function ResearchProgressContent() {
           Question
         </p>
         <p className="mt-1 text-base font-medium text-zinc-900 dark:text-zinc-100">
-          {statusData.question}
+          {displayedQuestion}
         </p>
 
         <div className="mt-6 space-y-2">
