@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import EvidenceMap from "@/components/EvidenceMap";
 import {
   ApiError,
+  USE_MOCK,
   fetchEvidenceMap,
   fetchResearchReport,
   type EvidenceMapResponse,
@@ -199,9 +200,16 @@ function ResearchReportContent() {
         </div>
 
         <header className="space-y-2 border-b border-zinc-200 pb-6 dark:border-zinc-800">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {report.title || report.question}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {report.title || report.question}
+            </h1>
+            {USE_MOCK && (
+              <span className="rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                Mock data
+              </span>
+            )}
+          </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {report.question}
           </p>
@@ -401,7 +409,7 @@ function ResearchReportContent() {
                         [{refNum}]
                       </span>
                       <div className="space-y-1">
-                        {reference.url ? (
+                        {!USE_MOCK && reference.url ? (
                           <a
                             href={reference.url}
                             target="_blank"

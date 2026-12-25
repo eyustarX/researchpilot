@@ -1,3 +1,41 @@
+import {
+  mockEvidenceMap,
+  mockResearchReport,
+  mockResearchStatus,
+} from "@/lib/mockResearch";
+
+export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+
+const SESSION_STORAGE_PREFIX = "researchpilot-session-";
+const MOCK_STEP_SEQUENCE: Array<{ step: ResearchStep; progress: number }> = [
+  { step: "planner", progress: 15 },
+  { step: "literature", progress: 35 },
+  { step: "evidence", progress: 60 },
+  { step: "reviewer", progress: 80 },
+  { step: "reporter", progress: 95 },
+  { step: "done", progress: 100 },
+];
+const mockStatusBySession = new Map<string, ResearchStatusResponse>();
+
+function generateSessionId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return String(Date.now());
+}
+
+function readStoredMockQuestion(sessionId: string): string {
+  if (typeof window === "undefined" || !sessionId) return "";
+  try {
+    return localStorage.getItem(`${SESSION_STORAGE_PREFIX}${sessionId}`) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export type ResearchSessionStatus =
   | "queued"
   | "running"
@@ -167,6 +205,13 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 export function startResearch(
   question: string
 ): Promise<ResearchAcceptedResponse> {
+  if (USE_MOCK) {
+    return Promise.resolve({
+      session_id: generateSessionId(),
+      status: "queued",
+    });
+  }
+
   return requestJson<ResearchAcceptedResponse>("/api/research", {
     method: "POST",
     body: JSON.stringify({ question }),
@@ -176,6 +221,46 @@ export function startResearch(
 export function fetchResearchStatus(
   sessionId: string
 ): Promise<ResearchStatusResponse> {
+  if (USE_MOCK) {
+    const storedQuestion = readStoredMockQuestion(sessionId);
+    const existing = mockStatusBySession.get(sessionId);
+
+    if (!existing) {
+      const initial: ResearchStatusResponse = {
+        ...mockResearchStatus,
+        session_id: sessionId,
+        question: storedQuestion || mockResearchStatus.question,
+      };
+      mockStatusBySession.set(sessionId, initial);
+      return Promise.resolve(initial);
+    }
+
+    if (existing.status === "completed" || existing.status === "failed") {
+      return Promise.resolve(existing);
+    }
+
+    const currentIdx = MOCK_STEP_SEQUENCE.findIndex(
+      (item) => item.step === existing.current_step
+    );
+    const next = MOCK_STEP_SEQUENCE[currentIdx + 1];
+    const updated: ResearchStatusResponse = next
+      ? {
+          ...existing,
+          status: next.step === "done" ? "completed" : "running",
+          current_step: next.step,
+          progress: next.progress,
+        }
+      : {
+          ...existing,
+          status: "completed",
+          current_step: "done",
+          progress: 100,
+        };
+
+    mockStatusBySession.set(sessionId, updated);
+    return Promise.resolve(updated);
+  }
+
   return requestJson<ResearchStatusResponse>(
     `/api/research/${encodeURIComponent(sessionId)}/status`
   );
@@ -184,6 +269,16 @@ export function fetchResearchStatus(
 export function fetchResearchReport(
   sessionId: string
 ): Promise<ResearchReportResponse> {
+  if (USE_MOCK) {
+    const storedQuestion = readStoredMockQuestion(sessionId);
+    return Promise.resolve({
+      ...mockResearchReport,
+      session_id: sessionId,
+      question: storedQuestion || mockResearchReport.question,
+      title: storedQuestion || mockResearchReport.title,
+    });
+  }
+
   return requestJson<ResearchReportResponse>(
     `/api/research/${encodeURIComponent(sessionId)}/report`
   );
@@ -192,6 +287,10 @@ export function fetchResearchReport(
 export function fetchEvidenceMap(
   sessionId: string
 ): Promise<EvidenceMapResponse> {
+  if (USE_MOCK) {
+    return Promise.resolve(mockEvidenceMap);
+  }
+
   return requestJson<EvidenceMapResponse>(
     `/api/research/${encodeURIComponent(sessionId)}/evidence-map`
   );

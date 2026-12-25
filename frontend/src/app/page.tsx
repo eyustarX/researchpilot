@@ -105,6 +105,8 @@ export default function Home() {
       }
 
       setLocalHistory(updatedHistory);
+      setQuestion("");
+      setIsSubmitting(false);
       router.push(`/research/${encodeURIComponent(sessionId)}`);
     } catch (err) {
       const message =
