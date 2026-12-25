@@ -77,12 +77,12 @@ def _format_error_message(exc: Exception) -> str:
 
 
 def _collect_node_errors(update: dict[str, Any], collected: list[str]) -> None:
-    """Collect non-fatal errors reported by an agent node without losing prior ones."""
+    """Collect unique non-fatal errors reported by agent nodes in order."""
     raw_errors = update.get("errors")
     if isinstance(raw_errors, list):
         for item in raw_errors:
             text = str(item).strip()
-            if text:
+            if text and text not in collected:
                 collected.append(text)
 
 
