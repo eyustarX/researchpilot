@@ -171,3 +171,144 @@ export const mockResearchReport: ResearchReportResponse = {
     },
   ],
 };
+
+export interface EvidenceMapClaimNode {
+  id: string;
+  type: "claim";
+  claim_id: string;
+  label: string;
+  confidence: "low" | "moderate" | "high";
+  ref_numbers: number[];
+}
+
+export interface EvidenceMapPaperNode {
+  id: string;
+  type: "paper";
+  paper_id: string;
+  label: string;
+  ref_number: number | null;
+  authors: string[];
+  year: number | null;
+  venue: string;
+  source: string;
+  doi: string | null;
+  url: string;
+  methodology: string;
+  datasets: string[];
+  key_findings: string[];
+  limitations: string[];
+}
+
+export type EvidenceMapNode = EvidenceMapClaimNode | EvidenceMapPaperNode;
+
+export interface EvidenceMapEdge {
+  id: string;
+  source: string;
+  target: string;
+  claim_id: string;
+  paper_id: string;
+  stance: CitationStance;
+  ref_number: number | null;
+}
+
+export interface EvidenceMapData {
+  nodes: EvidenceMapNode[];
+  edges: EvidenceMapEdge[];
+}
+
+// Mock Evidence Map payload matching backend/app/agents/reporter.py (_build_evidence_map).
+export const mockEvidenceMap: EvidenceMapData = {
+  nodes: [
+    {
+      id: "claim:c1",
+      type: "claim",
+      claim_id: "c1",
+      label:
+        "Mock data: Automated mobile screening can lower routine inspection costs in resource-constrained settings.",
+      confidence: "high",
+      ref_numbers: [1, 2],
+    },
+    {
+      id: "claim:c2",
+      type: "claim",
+      claim_id: "c2",
+      label:
+        "Mock data: Models trained on one region generalize reliably to another without local calibration.",
+      confidence: "low",
+      ref_numbers: [2],
+    },
+    {
+      id: "paper:doi:10.1000/mock001",
+      type: "paper",
+      paper_id: "doi:10.1000/mock001",
+      label: "Mobile Inspection Benchmark Study (Mock Data)",
+      ref_number: 1,
+      authors: ["A. Author", "B. Researcher"],
+      year: 2024,
+      venue: "Mock Journal of Applied Systems",
+      source: "openalex",
+      doi: "10.1000/mock001",
+      url: "https://doi.org/10.1000/mock001",
+      methodology:
+        "Mock methodology: Field evaluation using quantized vision models on consumer smartphones.",
+      datasets: ["Mock Urban Dataset v1"],
+      key_findings: [
+        "Mock finding: Reported steady throughput and lower survey cost compared with manual checks.",
+      ],
+      limitations: [
+        "Mock limitation: Tested only under clear daylight conditions on a single site.",
+      ],
+    },
+    {
+      id: "paper:doi:10.1000/mock002",
+      type: "paper",
+      paper_id: "doi:10.1000/mock002",
+      label: "Cross-Site Transfer Evaluation (Mock Data)",
+      ref_number: 2,
+      authors: ["C. Example", "D. Scholar"],
+      year: 2025,
+      venue: "Mock Proceedings on Field Computing",
+      source: "crossref",
+      doi: "10.1000/mock002",
+      url: "https://doi.org/10.1000/mock002",
+      methodology:
+        "Mock methodology: Cross-region benchmark comparing zero-shot deployment against local fine-tuning.",
+      datasets: ["Mock Regional Benchmark A", "Mock Regional Benchmark B"],
+      key_findings: [
+        "Mock finding: Accuracy declined significantly without a small local calibration sample.",
+      ],
+      limitations: [
+        "Mock limitation: Limited sample size in the secondary evaluation region.",
+      ],
+    },
+  ],
+  edges: [
+    {
+      id: "c1->doi:10.1000/mock001:supports",
+      source: "claim:c1",
+      target: "paper:doi:10.1000/mock001",
+      claim_id: "c1",
+      paper_id: "doi:10.1000/mock001",
+      stance: "supports",
+      ref_number: 1,
+    },
+    {
+      id: "c1->doi:10.1000/mock002:contextual",
+      source: "claim:c1",
+      target: "paper:doi:10.1000/mock002",
+      claim_id: "c1",
+      paper_id: "doi:10.1000/mock002",
+      stance: "contextual",
+      ref_number: 2,
+    },
+    {
+      id: "c2->doi:10.1000/mock002:contradicts",
+      source: "claim:c2",
+      target: "paper:doi:10.1000/mock002",
+      claim_id: "c2",
+      paper_id: "doi:10.1000/mock002",
+      stance: "contradicts",
+      ref_number: 2,
+    },
+  ],
+};

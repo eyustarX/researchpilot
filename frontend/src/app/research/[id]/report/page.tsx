@@ -181,6 +181,12 @@ function ResearchReportContent() {
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/research/${encodeURIComponent(sessionId)}/evidence`}
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              View evidence map
+            </Link>
             <button
               type="button"
               onClick={handleDownloadMarkdown}
