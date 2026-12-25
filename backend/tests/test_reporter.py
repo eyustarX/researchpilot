@@ -128,22 +128,29 @@ def test_compile_report_enforces_strict_grounding(monkeypatch):
     assert edge["target"] in node_ids
 
 
-def test_compile_report_sanitizes_gemini_summary_citations(monkeypatch):
+def test_compile_report_sanitizes_bedrock_summary_citations(monkeypatch):
     monkeypatch.delenv("MOCK_MODE", raising=False)
+    monkeypatch.delenv("USE_MOCK_AGENTS", raising=False)
 
-    class _FakeModels:
-        def generate_content(self, **kwargs):
-            return SimpleNamespace(
-                parsed=ExecutiveSummaryOutput(
-                    executive_summary=(
-                        "Lightweight smartphone detectors show promise [1], though cross-region "
-                        "transfer degrades without local data [2] and fabricated source [99]."
-                    )
-                )
-            )
+    class _FakeBedrockClient:
+        def converse(self, **kwargs):
+            return {
+                "output": {
+                    "message": {
+                        "content": [
+                            {
+                                "text": (
+                                    '{"executive_summary": "Lightweight smartphone detectors show '
+                                    "promise [1], though cross-region transfer degrades without "
+                                    'local data [2] and fabricated source [99]."}'
+                                )
+                            }
+                        ]
+                    }
+                }
+            }
 
-    fake_client = SimpleNamespace(models=_FakeModels())
-    report, _, warnings = compile_report_and_map(_sample_state(), client=fake_client)
+    report, _, warnings = compile_report_and_map(_sample_state(), client=_FakeBedrockClient())
 
     assert "[1]" in report["executive_summary"]
     assert "[2]" in report["executive_summary"]

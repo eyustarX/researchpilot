@@ -117,10 +117,13 @@ def test_live_wiring_streams_all_pipeline_steps_cleanly(monkeypatch) -> None:
     """Default live graph wiring (non-mock) must compile and stream all 5 steps."""
     monkeypatch.setenv("MOCK_MODE", "false")
     monkeypatch.setenv("USE_MOCK_AGENTS", "false")
-    monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setattr(
         "app.agents.graph.run_literature",
         lambda state: {"papers": []},
+    )
+    monkeypatch.setattr(
+        "app.agents.llm.get_bedrock_client",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("Bedrock offline in unit test")),
     )
 
     graph = build_research_graph(use_mock=False)

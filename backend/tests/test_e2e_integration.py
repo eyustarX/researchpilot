@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -18,27 +17,23 @@ BENCHMARK_QUESTION = (
 )
 
 
-class _FakeGeminiModels:
+class _FakeBedrockClient:
     def __init__(self, payloads: list[dict]) -> None:
         self._payloads = list(payloads)
 
-    def generate_content(self, **_kwargs):
+    def converse(self, **_kwargs):
         if not self._payloads:
-            raise AssertionError("Unexpected extra Gemini call during E2E test.")
+            raise AssertionError("Unexpected extra Bedrock call during E2E test.")
         payload = self._payloads.pop(0)
-        return SimpleNamespace(text=json.dumps(payload), parsed=None)
-
-
-class _FakeGeminiClient:
-    def __init__(self, payloads: list[dict]) -> None:
-        self.models = _FakeGeminiModels(payloads)
+        return {"output": {"message": {"content": [{"text": json.dumps(payload)}]}}}
 
 
 def test_full_five_agent_pipeline_validates_against_fastapi_schemas(monkeypatch) -> None:
     """Run Planner -> Literature -> Evidence -> Reviewer -> Reporter and validate schemas."""
     monkeypatch.setenv("USE_MOCK_AGENTS", "false")
     monkeypatch.setenv("MOCK_MODE", "false")
-    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key-for-e2e")
+    monkeypatch.setenv("AWS_REGION", "eu-central-1")
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "eu.amazon.nova-lite-v1:0")
     monkeypatch.setenv("OPENALEX_EMAIL", "team@example.com")
 
     planner_payload = {
@@ -148,10 +143,10 @@ def test_full_five_agent_pipeline_validates_against_fastapi_schemas(monkeypatch)
 
     http_client = httpx.Client(transport=httpx.MockTransport(_mock_httpx_handler))
 
-    planner_client = _FakeGeminiClient([planner_payload])
-    evidence_client = _FakeGeminiClient([evidence_payload_1, evidence_payload_2])
-    reviewer_client = _FakeGeminiClient([reviewer_payload])
-    reporter_client = _FakeGeminiClient([reporter_summary_payload])
+    planner_client = _FakeBedrockClient([planner_payload])
+    evidence_client = _FakeBedrockClient([evidence_payload_1, evidence_payload_2])
+    reviewer_client = _FakeBedrockClient([reviewer_payload])
+    reporter_client = _FakeBedrockClient([reporter_summary_payload])
 
     from app.agents.evidence import run_evidence as real_run_evidence
     from app.agents.literature import run_literature as real_run_literature

@@ -1,32 +1,33 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { startResearch } from "@/lib/api";
 
 const DEMO_QUESTION =
   "How can machine learning improve road damage detection in developing countries?";
 const HISTORY_STORAGE_KEY = "researchpilot-history";
 const SESSION_STORAGE_PREFIX = "researchpilot-session-";
 
-function generateSessionId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return String(Date.now());
-}
-
 interface HistoryEntry {
   id: string;
   question: string;
 }
 
-function readHistoryFromStorage(): HistoryEntry[] {
+const subscribeNoop = () => () => {};
+
+function readRawHistory(): string {
   try {
-    const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!rawHistory) return [];
+    return localStorage.getItem(HISTORY_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function parseHistory(rawHistory: string): HistoryEntry[] {
+  if (!rawHistory) return [];
+  try {
     const parsed: unknown = JSON.parse(rawHistory);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
@@ -41,62 +42,82 @@ function readHistoryFromStorage(): HistoryEntry[] {
   }
 }
 
+function readHistoryFromStorage(): HistoryEntry[] {
+  return parseHistory(readRawHistory());
+}
+
 export default function Home() {
   const router = useRouter();
   const [question, setQuestion] = useState("");
   const [error, setError] = useState("");
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const rawHistory = useSyncExternalStore(
+    subscribeNoop,
+    readRawHistory,
+    () => ""
+  );
+  const [localHistory, setLocalHistory] = useState<HistoryEntry[] | null>(null);
+  const history = useMemo(
+    () => localHistory ?? parseHistory(rawHistory),
+    [localHistory, rawHistory]
+  );
 
-  useEffect(() => {
-    setHistory(readHistoryFromStorage());
-  }, []);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const trimmedQuestion = question.trim();
-    if (!trimmedQuestion) {
-      setError("Please enter a research question.");
+    if (trimmedQuestion.length < 5) {
+      setError("Please enter a research question (at least 5 characters).");
       return;
     }
 
     setError("");
-
-    // Client-side session ID for now; replace with the real backend response later.
-    const sessionId = generateSessionId();
+    setIsSubmitting(true);
 
     try {
-      localStorage.setItem(
-        `${SESSION_STORAGE_PREFIX}${sessionId}`,
-        trimmedQuestion
+      const accepted = await startResearch(trimmedQuestion);
+      const sessionId = accepted.session_id;
+
+      try {
+        localStorage.setItem(
+          `${SESSION_STORAGE_PREFIX}${sessionId}`,
+          trimmedQuestion
+        );
+      } catch {
+        // Ignore storage errors so navigation still works when storage is blocked.
+      }
+
+      const existingHistory = readHistoryFromStorage().filter(
+        (entry) => entry.id !== sessionId
       );
-    } catch {
-      // Ignore storage errors so navigation still works when storage is blocked.
+      const updatedHistory = [
+        { id: sessionId, question: trimmedQuestion },
+        ...existingHistory,
+      ].slice(0, 10);
+
+      try {
+        localStorage.setItem(
+          HISTORY_STORAGE_KEY,
+          JSON.stringify(updatedHistory)
+        );
+      } catch {
+        // Ignore storage errors so navigation still works when storage is blocked.
+      }
+
+      setLocalHistory(updatedHistory);
+      router.push(`/research/${encodeURIComponent(sessionId)}`);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unable to start research session. Please check that the API is running.";
+      setError(message);
+      setIsSubmitting(false);
     }
-
-    const existingHistory = readHistoryFromStorage();
-    const updatedHistory = [
-      { id: sessionId, question: trimmedQuestion },
-      ...existingHistory,
-    ].slice(0, 10);
-
-    try {
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updatedHistory));
-    } catch {
-      // Ignore storage errors so navigation still works when storage is blocked.
-    }
-
-    setHistory(updatedHistory);
-    router.push(`/research/${encodeURIComponent(sessionId)}`);
   }
 
   function handleUseDemoQuestion() {
     setQuestion(DEMO_QUESTION);
-    setError("");
-  }
-
-  function handleSelectHistoryItem(savedQuestion: string) {
-    setQuestion(savedQuestion);
     setError("");
   }
 
@@ -105,7 +126,9 @@ export default function Home() {
       <main className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-2xl font-semibold tracking-tight">ResearchPilot</h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          Enter a research question to get started.
+          Enter a research question to search academic literature, extract
+          evidence, detect contradictions, and generate a cited report with an
+          interactive Evidence Map.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -121,15 +144,19 @@ export default function Home() {
               name="question"
               rows={4}
               value={question}
+              disabled={isSubmitting}
               onChange={(event) => {
                 setQuestion(event.target.value);
                 if (error) setError("");
               }}
               placeholder="Ask a research question..."
-              className="mt-2 w-full resize-y rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+              className="mt-2 w-full resize-y rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
             />
             {error && (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
+              <p
+                className="mt-2 text-sm text-red-600 dark:text-red-400"
+                role="alert"
+              >
                 {error}
               </p>
             )}
@@ -138,14 +165,16 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-500/40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              disabled={isSubmitting}
+              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-500/40 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
             >
-              Submit
+              {isSubmitting ? "Starting research..." : "Start research"}
             </button>
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={handleUseDemoQuestion}
-              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               Use demo question
             </button>
@@ -164,13 +193,12 @@ export default function Home() {
             <ul className="mt-3 space-y-2">
               {history.map((item, index) => (
                 <li key={`${item.id}-${index}`}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectHistoryItem(item.question)}
-                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-left text-sm text-zinc-800 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  <Link
+                    href={`/research/${encodeURIComponent(item.id)}`}
+                    className="block w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-left text-sm text-zinc-800 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     {item.question}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>

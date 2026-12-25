@@ -4,42 +4,41 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  mockResearchStatus,
+  fetchResearchStatus,
   type ResearchSessionStatus,
   type ResearchStatusResponse,
   type ResearchStep,
-} from "@/lib/mockResearch";
+} from "@/lib/api";
 
 const SESSION_STORAGE_PREFIX = "researchpilot-session-";
-
+const POLL_INTERVAL_MS = 2500;
 const subscribeNoop = () => () => {};
 
-function readStoredQuestion(sessionId: string): string | null {
+function readStoredQuestion(sessionId: string): string {
+  if (!sessionId) return "";
   try {
-    const value = localStorage.getItem(`${SESSION_STORAGE_PREFIX}${sessionId}`);
-    return value && value.trim() ? value : null;
+    return localStorage.getItem(`${SESSION_STORAGE_PREFIX}${sessionId}`) ?? "";
   } catch {
-    return null;
+    return "";
   }
 }
 
+const STEP_ORDER: ResearchStep[] = [
+  "planner",
+  "literature",
+  "evidence",
+  "reviewer",
+  "reporter",
+];
+
 const STEP_LABELS: Record<ResearchStep, string> = {
-  planner: "Planning research",
-  literature: "Searching literature",
-  evidence: "Extracting evidence",
-  reviewer: "Reviewing claims and contradictions",
-  reporter: "Writing report",
+  planner: "Research Planner",
+  literature: "Literature Agent",
+  evidence: "Evidence Agent",
+  reviewer: "Critical Reviewer",
+  reporter: "Report Compiler",
   done: "Done",
 };
-
-const STEP_SEQUENCE: Array<{ step: ResearchStep; progress: number }> = [
-  { step: "planner", progress: 15 },
-  { step: "literature", progress: 35 },
-  { step: "evidence", progress: 60 },
-  { step: "reviewer", progress: 80 },
-  { step: "reporter", progress: 95 },
-  { step: "done", progress: 100 },
-];
 
 const STATUS_LABELS: Record<ResearchSessionStatus, string> = {
   queued: "Queued",
@@ -48,70 +47,65 @@ const STATUS_LABELS: Record<ResearchSessionStatus, string> = {
   failed: "Failed",
 };
 
-function getNextMockStatus(
-  current: ResearchStatusResponse
-): ResearchStatusResponse {
-  const currentIndex = STEP_SEQUENCE.findIndex(
-    (item) => item.step === current.current_step
-  );
-  const nextIndex = currentIndex + 1;
-
-  if (currentIndex === -1 || nextIndex >= STEP_SEQUENCE.length) {
-    return {
-      ...current,
-      status: "completed",
-      current_step: "done",
-      progress: 100,
-    };
-  }
-
-  const next = STEP_SEQUENCE[nextIndex];
-  return {
-    ...current,
-    status: next.step === "done" ? "completed" : "running",
-    current_step: next.step,
-    progress: next.progress,
-  };
-}
-
 function ResearchProgressContent() {
   const params = useParams<{ id: string }>();
-  const sessionId = params?.id ?? mockResearchStatus.session_id;
+  const sessionId = params?.id ?? "";
 
-  const [statusData, setStatusData] = useState<ResearchStatusResponse>(() => ({
-    ...mockResearchStatus,
-    session_id: sessionId,
-  }));
-
-  const storedQuestion = useSyncExternalStore(
+  const [statusData, setStatusData] = useState<ResearchStatusResponse | null>(
+    null
+  );
+  const fallbackQuestion = useSyncExternalStore(
     subscribeNoop,
     () => readStoredQuestion(sessionId),
-    () => null
+    () => ""
   );
-  const displayedQuestion = storedQuestion ?? statusData.question;
-
-  const isTerminal =
-    statusData.status === "completed" || statusData.status === "failed";
+  const [fetchError, setFetchError] = useState<string>("");
 
   useEffect(() => {
-    if (isTerminal) {
-      return;
+    if (!sessionId) return;
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      try {
+        const data = await fetchResearchStatus(sessionId);
+        if (cancelled) return;
+        setStatusData(data);
+        setFetchError("");
+
+        if (data.status === "queued" || data.status === "running") {
+          timeoutId = setTimeout(poll, POLL_INTERVAL_MS);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to reach the ResearchPilot API.";
+        setFetchError(message);
+        timeoutId = setTimeout(poll, POLL_INTERVAL_MS * 2);
+      }
     }
 
-    // Simulated polling using mock data; replace with GET /api/research/{id}/status later.
-    const intervalId = setInterval(() => {
-      setStatusData((previous) => {
-        if (previous.status === "completed" || previous.status === "failed") {
-          return previous;
-        }
-        return getNextMockStatus(previous);
-      });
-    }, 3000);
+    poll();
 
-    return () => clearInterval(intervalId);
-  }, [isTerminal]);
+    return () => {
+      cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [sessionId]);
 
-  const clampedProgress = Math.min(100, Math.max(0, statusData.progress));
+  const displayedQuestion =
+    statusData?.question || fallbackQuestion || "Loading research question...";
+  const clampedProgress = Math.min(
+    100,
+    Math.max(0, statusData?.progress ?? 0)
+  );
+  const currentStep = statusData?.current_step ?? "planner";
+  const currentIdx =
+    currentStep === "done"
+      ? STEP_ORDER.length
+      : STEP_ORDER.indexOf(currentStep);
 
   return (
     <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
@@ -121,7 +115,7 @@ function ResearchProgressContent() {
             Research progress
           </h1>
           <span className="rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-            {STATUS_LABELS[statusData.status]}
+            {statusData ? STATUS_LABELS[statusData.status] : "Loading..."}
           </span>
         </div>
 
@@ -137,7 +131,7 @@ function ResearchProgressContent() {
             <span className="text-zinc-600 dark:text-zinc-400">
               Current step:{" "}
               <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                {STEP_LABELS[statusData.current_step]}
+                {STEP_LABELS[currentStep]}
               </span>
             </span>
             <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
@@ -154,16 +148,49 @@ function ResearchProgressContent() {
             aria-label="Research progress"
           >
             <div
-              className="h-full rounded-full bg-zinc-900 transition-all duration-500 dark:bg-zinc-100"
+              className="h-full rounded-full bg-blue-600 transition-all duration-500"
               style={{ width: `${clampedProgress}%` }}
             />
           </div>
         </div>
 
-        {statusData.status === "failed" && (
+        <ol className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-5">
+          {STEP_ORDER.map((step, idx) => {
+            const done = idx < currentIdx || statusData?.status === "completed";
+            const active =
+              idx === currentIdx &&
+              statusData?.status !== "completed" &&
+              statusData?.status !== "failed";
+            return (
+              <li
+                key={step}
+                className={`rounded-lg border px-2.5 py-2 text-center text-xs font-medium ${
+                  done
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    : active
+                    ? "border-blue-400 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400"
+                }`}
+              >
+                {STEP_LABELS[step]}
+              </li>
+            );
+          })}
+        </ol>
+
+        {fetchError && (
           <div
             role="alert"
-            className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+            className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300"
+          >
+            {fetchError}
+          </div>
+        )}
+
+        {statusData?.status === "failed" && (
+          <div
+            role="alert"
+            className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
           >
             {statusData.error_message ??
               "Something went wrong while running this research session."}
@@ -171,12 +198,12 @@ function ResearchProgressContent() {
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          {statusData.status === "completed" && (
+          {statusData?.status === "completed" && (
             <Link
               href={`/research/${encodeURIComponent(sessionId)}/report`}
               className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-500/40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
             >
-              View report
+              View report &amp; Evidence Map
             </Link>
           )}
           <Link

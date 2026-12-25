@@ -1,32 +1,28 @@
-"""Research Planner Agent (owned by Mussie)."""
+"""Research Planner Agent (Amazon Bedrock Converse API)."""
 
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-try:
-    from google import genai
-    from google.genai import types
-except ImportError:  # pragma: no cover - allows mock/offline execution without google-genai
-    genai = None  # type: ignore[assignment]
-    types = None  # type: ignore[assignment]
-
+from app.agents.llm import (
+    DEFAULT_BEDROCK_MODEL_ID,
+    get_bedrock_model_id,
+    invoke_structured_json,
+    is_mock_mode,
+)
 from app.agents.state import ResearchState
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 MIN_PLAN_ITEMS = 3
 MAX_PLAN_ITEMS = 5
-PLACEHOLDER_KEYS = {"", "your_gemini_api_key_here"}
 
 
 class PlannerPlan(BaseModel):
-    """Structured Gemini output decomposing a research question."""
+    """Structured LLM output decomposing a research question."""
 
     sub_questions: list[str] = Field(
         ...,
@@ -48,24 +44,13 @@ class PlannerPlan(BaseModel):
     )
 
 
-def _is_mock_mode() -> bool:
-    return os.getenv("MOCK_MODE", "").strip().lower() in {"1", "true", "yes"} or os.getenv(
-        "RESEARCHPILOT_MOCK_MODE", ""
-    ).strip().lower() in {"1", "true", "yes"}
-
-
-def _get_api_key() -> str:
-    key = os.getenv("GEMINI_API_KEY", "").strip()
-    return "" if key in PLACEHOLDER_KEYS else key
-
-
 def _clean_topic(question: str) -> str:
     cleaned = " ".join(question.strip().split())
     return cleaned.rstrip("?.! ")
 
 
 def _fallback_plan(question: str) -> PlannerPlan:
-    """Deterministic 4-item plan used in mock mode or when Gemini is unavailable."""
+    """Deterministic 4-item plan used in mock mode or when Bedrock is unavailable."""
     topic = _clean_topic(question)
     short_topic = " ".join(topic.split()[:10])
     return PlannerPlan(
@@ -124,18 +109,6 @@ def _build_prompt(question: str) -> str:
     )
 
 
-def _parse_response(response: Any) -> PlannerPlan:
-    parsed = getattr(response, "parsed", None)
-    if isinstance(parsed, PlannerPlan):
-        return parsed
-    if isinstance(parsed, dict):
-        return PlannerPlan.model_validate(parsed)
-    text = getattr(response, "text", None)
-    if isinstance(text, str) and text.strip():
-        return PlannerPlan.model_validate_json(text)
-    raise ValueError("Gemini returned an empty or unparseable planner response.")
-
-
 def plan_research_question(
     question: str,
     *,
@@ -143,7 +116,7 @@ def plan_research_question(
     model: str | None = None,
     max_retries: int = 2,
 ) -> tuple[PlannerPlan, list[str]]:
-    """Generate 3-5 sub-questions and search queries using a single Gemini structured call."""
+    """Generate 3-5 sub-questions and search queries using Amazon Bedrock."""
     warnings: list[str] = []
     cleaned_question = " ".join(question.split()).strip()
     if not cleaned_question:
@@ -151,42 +124,24 @@ def plan_research_question(
 
     fallback = _fallback_plan(cleaned_question)
 
-    if _is_mock_mode() and client is None:
+    if is_mock_mode() and client is None:
         return fallback, warnings
 
-    api_key = _get_api_key()
-    if client is None and not api_key:
-        msg = "Planner fallback: GEMINI_API_KEY is not configured; using deterministic query plan."
-        logger.warning(msg)
-        warnings.append(msg)
-        return fallback, warnings
-
-    if client is None and genai is None:
-        msg = "Planner fallback: google-genai package is not installed; using deterministic query plan."
-        logger.warning(msg)
-        warnings.append(msg)
-        return fallback, warnings
-
-    active_client = client or genai.Client(api_key=api_key)
-    target_model = model or os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    target_model = get_bedrock_model_id(model or DEFAULT_BEDROCK_MODEL_ID) if model else get_bedrock_model_id()
     prompt = _build_prompt(cleaned_question)
-    config_kwargs = {
-        "temperature": 0.2,
-        "response_mime_type": "application/json",
-        "response_schema": PlannerPlan,
-    }
-    config = types.GenerateContentConfig(**config_kwargs) if types is not None else config_kwargs
 
     last_error: Exception | None = None
     attempts = max(1, min(max_retries, 2) + 1)
     for attempt in range(attempts):
         try:
-            response = active_client.models.generate_content(
-                model=target_model,
-                contents=prompt,
-                config=config,
+            plan = invoke_structured_json(
+                prompt,
+                PlannerPlan,
+                client=client,
+                model_id=target_model,
+                temperature=0.2,
+                max_tokens=1024,
             )
-            plan = _parse_response(response)
             normalized = PlannerPlan(
                 sub_questions=_normalize_list(plan.sub_questions, fallback.sub_questions),
                 search_queries=_normalize_list(plan.search_queries, fallback.search_queries),
@@ -194,7 +149,7 @@ def plan_research_question(
             return normalized, warnings
         except Exception as exc:  # pragma: no cover - exercised in unit tests
             last_error = exc
-            logger.warning("Planner Gemini call failed (attempt %d/%d): %s", attempt + 1, attempts, exc)
+            logger.warning("Planner Bedrock call failed (attempt %d/%d): %s", attempt + 1, attempts, exc)
 
     msg = f"Planner fallback after {attempts} attempt(s): {last_error}"
     warnings.append(msg)

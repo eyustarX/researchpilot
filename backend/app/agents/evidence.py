@@ -1,20 +1,13 @@
+"""Evidence Extraction Agent (Amazon Bedrock Converse API)."""
+
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.agents.llm import get_bedrock_model_id, invoke_structured_json
 from app.agents.state import ResearchState
-
-try:
-    from dotenv import load_dotenv
-
-    load_dotenv()
-except ImportError:
-    pass
-
-DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 class EvidenceRecord(BaseModel):
@@ -36,36 +29,6 @@ class EvidenceRecord(BaseModel):
         default_factory=list,
         description="Reported limitations, edge cases, or scope constraints.",
     )
-
-
-def _get_gemini_client(client: Any | None = None) -> Any:
-    """Return an existing Gemini client or initialize one from GEMINI_API_KEY."""
-    if client is not None:
-        return client
-    from google import genai
-
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY is not set in the environment.")
-    return genai.Client(api_key=api_key)
-
-
-def _build_json_config() -> Any:
-    """Build Gemini structured JSON config when google-genai is installed."""
-    try:
-        from google.genai import types
-
-        return types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=EvidenceRecord,
-            temperature=0.1,
-        )
-    except ImportError:
-        return {
-            "response_mime_type": "application/json",
-            "response_schema": EvidenceRecord,
-            "temperature": 0.1,
-        }
 
 
 def _build_extraction_prompt(paper: dict[str, Any], question: str) -> str:
@@ -101,9 +64,9 @@ def extract_paper_evidence(
     question: str = "",
     *,
     client: Any | None = None,
-    model: str = DEFAULT_GEMINI_MODEL,
+    model: str | None = None,
 ) -> dict[str, Any]:
-    """Extract structured EvidenceRecord fields for a single PaperRecord."""
+    """Extract structured EvidenceRecord fields for a single PaperRecord via Bedrock."""
     paper_id = str(paper.get("paper_id") or "").strip()
     if not paper_id:
         raise ValueError("PaperRecord is missing required 'paper_id'.")
@@ -112,21 +75,15 @@ def extract_paper_evidence(
     if not abstract:
         return _missing_abstract_record(paper_id)
 
-    genai_client = _get_gemini_client(client)
     prompt = _build_extraction_prompt(paper, question)
-    response = genai_client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config=_build_json_config(),
+    record = invoke_structured_json(
+        prompt,
+        EvidenceRecord,
+        client=client,
+        model_id=get_bedrock_model_id(model),
+        temperature=0.1,
+        max_tokens=1024,
     )
-
-    parsed = getattr(response, "parsed", None)
-    if isinstance(parsed, EvidenceRecord):
-        record = parsed
-    elif isinstance(parsed, dict):
-        record = EvidenceRecord.model_validate(parsed)
-    else:
-        record = EvidenceRecord.model_validate_json(response.text)
 
     # Enforce exact source paper_id traceability regardless of model output.
     record.paper_id = paper_id

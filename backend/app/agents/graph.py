@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 import logging
-import os
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
 from app.agents.evidence import run_evidence
 from app.agents.literature import run_literature
+from app.agents.llm import is_mock_mode
 from app.agents.mock_data import (
     mock_evidence,
     mock_literature,
@@ -46,17 +46,6 @@ STEP_PROGRESS_PCT: dict[str, int] = {
 }
 
 MAX_ALLOWED_RETRIES = 2
-_TRUTHY_VALUES = {"1", "true", "yes", "on"}
-
-
-def is_mock_mode(use_mock: bool | None = None) -> bool:
-    """Return True when the pipeline should execute Day-1 mock agent nodes."""
-    if use_mock is not None:
-        return use_mock
-    return any(
-        os.getenv(var_name, "").strip().lower() in _TRUTHY_VALUES
-        for var_name in ("USE_MOCK_AGENTS", "MOCK_MODE", "RESEARCHPILOT_MOCK_MODE")
-    )
 
 
 def _clamp_retries(max_retries: int) -> int:

@@ -7,9 +7,10 @@ This runbook covers the Week-1 MVP AWS architecture defined in [`docs/requiremen
 
 ---
 
-## 1. AWS Account Hygiene & Billing Guardrails
+## 1. AWS Account Hygiene, Billing Guardrails & Bedrock IAM Role
 1. Enable **MFA** on the AWS root user and create a least-privilege IAM deploy user (never use root keys).
 2. Create an **AWS Budgets** monthly cost budget (e.g., \$10–\$20 threshold) with email alerts at 50%, 80%, and 100%.
+3. Create an **EC2 IAM Role** (`AWS Service -> EC2`) with an inline policy allowing Amazon Bedrock invocation (`bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`, plus `aws-marketplace:ViewSubscriptions` if using Anthropic models) and confirm model access for `eu.amazon.nova-lite-v1:0` in **`eu-central-1` (Frankfurt)** (recommended low-latency region from Ethiopia).
 
 ---
 
@@ -27,7 +28,7 @@ This runbook covers the Week-1 MVP AWS architecture defined in [`docs/requiremen
 ---
 
 ## 3. Amazon EC2 Backend (Docker + Nginx)
-1. Launch an Ubuntu 24.04 `t3.small` instance with Security Group inbound rules:
+1. Launch an Ubuntu 24.04 `t3.small` instance in `eu-central-1` (attached to the **Bedrock IAM Role** from Section 1) with Security Group inbound rules:
    - `22/TCP` from your IP only (SSH)
    - `80/TCP` (and `443/TCP` after TLS) from `0.0.0.0/0` (HTTP/HTTPS)
 2. Clone the repository and run the setup script:
@@ -38,9 +39,10 @@ This runbook covers the Week-1 MVP AWS architecture defined in [`docs/requiremen
    ```
 3. Create `.env` on the EC2 host (never commit `.env` to Git):
    ```dotenv
-   GEMINI_API_KEY=<real_gemini_key>
-   GEMINI_MODEL=gemini-2.5-flash
+   AWS_REGION=eu-central-1
+   BEDROCK_MODEL_ID=eu.amazon.nova-lite-v1:0
    MOCK_MODE=false
+   USE_MOCK_AGENTS=false
    DATABASE_URL=postgresql://<rds_user>:<rds_password>@<rds-endpoint>:5432/researchpilot?sslmode=require
    OPENALEX_EMAIL=<team_email>
    CORS_ORIGINS=https://<your-amplify-domain>

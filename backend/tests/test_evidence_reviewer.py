@@ -6,7 +6,6 @@ import json
 import sys
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 
 # Ensure `app.*` imports resolve when running tests from repo or backend root.
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -17,20 +16,15 @@ from app.agents.evidence import EvidenceRecord, run_evidence
 from app.agents.reviewer import ReviewOutput, run_reviewer
 
 
-class _FakeModels:
+class _FakeBedrockClient:
     def __init__(self, payloads: list[dict]) -> None:
         self._payloads = payloads
         self._idx = 0
 
-    def generate_content(self, **_kwargs):
+    def converse(self, **_kwargs):
         payload = self._payloads[self._idx]
         self._idx += 1
-        return SimpleNamespace(parsed=None, text=json.dumps(payload))
-
-
-class _FakeGeminiClient:
-    def __init__(self, payloads: list[dict]) -> None:
-        self.models = _FakeModels(payloads)
+        return {"output": {"message": {"content": [{"text": json.dumps(payload)}]}}}
 
 
 SAMPLE_PAPERS = [
@@ -72,7 +66,7 @@ SAMPLE_PAPERS = [
 
 class TestEvidenceAndReviewer(unittest.TestCase):
     def test_run_evidence_enforces_traceability_and_handles_missing_abstract(self) -> None:
-        fake_client = _FakeGeminiClient(
+        fake_client = _FakeBedrockClient(
             [
                 {
                     # Deliberately wrong paper_id from model to verify code-level override.
@@ -113,7 +107,7 @@ class TestEvidenceAndReviewer(unittest.TestCase):
         self.assertIn("Abstract unavailable", evidence[2]["limitations"][0])
 
     def test_run_reviewer_filters_hallucinated_citations_and_contradictions(self) -> None:
-        fake_client = _FakeGeminiClient(
+        fake_client = _FakeBedrockClient(
             [
                 {
                     "claims": [

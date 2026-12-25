@@ -1,21 +1,14 @@
+"""Critical Reviewer Agent (Amazon Bedrock Converse API)."""
+
 from __future__ import annotations
 
 import json
-import os
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app.agents.llm import get_bedrock_model_id, invoke_structured_json
 from app.agents.state import ResearchState
-
-try:
-    from dotenv import load_dotenv
-
-    load_dotenv()
-except ImportError:
-    pass
-
-DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 class Citation(BaseModel):
@@ -58,36 +51,6 @@ class ReviewOutput(BaseModel):
     claims: list[Claim] = Field(default_factory=list)
     contradictions: list[Contradiction] = Field(default_factory=list)
     research_gaps: list[str] = Field(default_factory=list)
-
-
-def _get_gemini_client(client: Any | None = None) -> Any:
-    """Return an existing Gemini client or initialize one from GEMINI_API_KEY."""
-    if client is not None:
-        return client
-    from google import genai
-
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY is not set in the environment.")
-    return genai.Client(api_key=api_key)
-
-
-def _build_json_config() -> Any:
-    """Build Gemini structured JSON config when google-genai is installed."""
-    try:
-        from google.genai import types
-
-        return types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=ReviewOutput,
-            temperature=0.1,
-        )
-    except ImportError:
-        return {
-            "response_mime_type": "application/json",
-            "response_schema": ReviewOutput,
-            "temperature": 0.1,
-        }
 
 
 def _build_review_prompt(
@@ -168,7 +131,12 @@ def filter_grounded_review(
     )
 
 
-def run_reviewer(state: ResearchState, *, client: Any | None = None) -> ResearchState:
+def run_reviewer(
+    state: ResearchState,
+    *,
+    client: Any | None = None,
+    model: str | None = None,
+) -> ResearchState:
     """Compare evidence across studies, detect contradictions, verify citations, and surface gaps."""
     evidence = state.get("evidence") or []
     if not evidence:
@@ -192,21 +160,15 @@ def run_reviewer(state: ResearchState, *, client: Any | None = None) -> Research
 
     errors = list(state.get("errors") or [])
     try:
-        genai_client = _get_gemini_client(client)
         prompt = _build_review_prompt(question, papers, evidence)
-        response = genai_client.models.generate_content(
-            model=DEFAULT_GEMINI_MODEL,
-            contents=prompt,
-            config=_build_json_config(),
+        raw_review = invoke_structured_json(
+            prompt,
+            ReviewOutput,
+            client=client,
+            model_id=get_bedrock_model_id(model),
+            temperature=0.1,
+            max_tokens=2048,
         )
-
-        parsed = getattr(response, "parsed", None)
-        if isinstance(parsed, ReviewOutput):
-            raw_review = parsed
-        elif isinstance(parsed, dict):
-            raw_review = ReviewOutput.model_validate(parsed)
-        else:
-            raw_review = ReviewOutput.model_validate_json(response.text)
 
         grounded = filter_grounded_review(raw_review, valid_paper_ids)
         result: ResearchState = {

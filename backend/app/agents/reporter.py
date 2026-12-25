@@ -9,14 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-try:
-    from google import genai
-    from google.genai import types
-except ImportError:  # pragma: no cover - allows mock/offline execution without google-genai
-    genai = None  # type: ignore[assignment]
-    types = None  # type: ignore[assignment]
-
-from app.agents.planner import DEFAULT_GEMINI_MODEL, _get_api_key, _is_mock_mode
+from app.agents.llm import get_bedrock_model_id, invoke_structured_json, is_mock_mode
 from app.agents.state import ResearchState
 
 logger = logging.getLogger(__name__)
@@ -25,7 +18,7 @@ VALID_STANCES = {"supports", "contradicts", "contextual"}
 
 
 class ExecutiveSummaryOutput(BaseModel):
-    """Structured Gemini output for grounded executive synthesis."""
+    """Structured Bedrock output for grounded executive synthesis."""
 
     executive_summary: str = Field(
         ...,
@@ -324,7 +317,7 @@ def _generate_executive_summary(
     client: Any | None = None,
     model: str | None = None,
 ) -> tuple[str, list[str]]:
-    """Use Gemini (when configured) to write a grounded executive summary, with safe fallback."""
+    """Use Amazon Bedrock (when available) to write a grounded executive summary, with safe fallback."""
     fallback = _deterministic_summary(
         question, verified_claims, contradictions, research_gaps, references
     )
@@ -333,24 +326,10 @@ def _generate_executive_summary(
     if not references or (not verified_claims and not contradictions):
         return fallback, warnings
 
-    if _is_mock_mode() and client is None:
+    if is_mock_mode() and client is None:
         return fallback, warnings
 
-    api_key = _get_api_key()
-    if client is None and not api_key:
-        return fallback, warnings
-
-    if client is None and genai is None:
-        return fallback, warnings
-
-    active_client = client or genai.Client(api_key=api_key)
-    target_model = model or os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    config_kwargs = {
-        "temperature": 0.2,
-        "response_mime_type": "application/json",
-        "response_schema": ExecutiveSummaryOutput,
-    }
-    config = types.GenerateContentConfig(**config_kwargs) if types is not None else config_kwargs
+    target_model = get_bedrock_model_id(model)
 
     claim_lines = [
         f"- ({c['confidence']}) {c['statement']} {_format_citation_markers(c['ref_numbers'])}"
@@ -374,25 +353,19 @@ def _generate_executive_summary(
     )
 
     try:
-        response = active_client.models.generate_content(
-            model=target_model,
-            contents=prompt,
-            config=config,
+        output = invoke_structured_json(
+            prompt,
+            ExecutiveSummaryOutput,
+            client=client,
+            model_id=target_model,
+            temperature=0.2,
+            max_tokens=1024,
         )
-        parsed = getattr(response, "parsed", None)
-        summary_text = ""
-        if isinstance(parsed, ExecutiveSummaryOutput):
-            summary_text = parsed.executive_summary
-        elif isinstance(parsed, dict):
-            summary_text = ExecutiveSummaryOutput.model_validate(parsed).executive_summary
-        elif isinstance(getattr(response, "text", None), str) and response.text.strip():
-            summary_text = ExecutiveSummaryOutput.model_validate_json(response.text).executive_summary
-
-        sanitized = _sanitize_citation_markers(summary_text, len(references))
+        sanitized = _sanitize_citation_markers(output.executive_summary, len(references))
         if sanitized:
             return sanitized, warnings
     except Exception as exc:  # pragma: no cover - exercised in unit tests
-        msg = f"Reporter summary fallback used after Gemini error: {exc}"
+        msg = f"Reporter summary fallback used after Bedrock error: {exc}"
         logger.warning(msg)
         warnings.append(msg)
 

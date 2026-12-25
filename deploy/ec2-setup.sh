@@ -32,6 +32,6 @@ sudo systemctl enable nginx
 sudo systemctl restart nginx
 
 echo "EC2 setup complete. Next steps:"
-echo "1. Populate .env at repo root with RDS DATABASE_URL, GEMINI_API_KEY, OPENALEX_EMAIL, and CORS_ORIGINS."
+echo "1. Populate .env at repo root with RDS DATABASE_URL, AWS_REGION, BEDROCK_MODEL_ID, OPENALEX_EMAIL, and CORS_ORIGINS."
 echo "2. Initialize RDS schema: psql \"\$DATABASE_URL\" -f backend/app/db/schema.sql"
 echo "3. Start backend: docker compose -f deploy/docker-compose.prod.yml up -d --build"
