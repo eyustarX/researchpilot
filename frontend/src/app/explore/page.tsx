@@ -268,7 +268,7 @@ export default function ExploreLibraryPage() {
               </button>
             </div>
 
-            {/* Deck vs 3D Grid Switch */}
+            {/* Carousel vs Grid Switch */}
             <div className="inline-flex rounded-full border border-border bg-surface p-1">
               <button
                 type="button"
@@ -279,7 +279,7 @@ export default function ExploreLibraryPage() {
                     : "text-text-muted hover:text-text"
                 }`}
               >
-                3D Deck
+                Carousel
               </button>
               <button
                 type="button"
@@ -290,7 +290,7 @@ export default function ExploreLibraryPage() {
                     : "text-text-muted hover:text-text"
                 }`}
               >
-                3D Shelf
+                Grid
               </button>
             </div>
           </div>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rp-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+    <linearGradient id="rp-orange" x1="28" y1="14" x2="49" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#F97316" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#rp-bg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5" />
+  <!-- Open research book / pages -->
+  <path d="M14 25.5C19 23.2 25.5 23.6 31.5 27.2V45.5C25.5 42.2 19.2 41.8 14 44V25.5Z" fill="#FFFFFF" fill-opacity="0.96" />
+  <path d="M50 25.5C45 23.2 38.5 23.6 32.5 27.2V45.5C38.5 42.2 44.8 41.8 50 44V25.5Z" fill="#FFFFFF" fill-opacity="0.72" />
+  <!-- Pilot navigation needle soaring up-right -->
+  <path d="M49 14L27.5 24.5L35 29L39.5 36.5L49 14Z" fill="url(#rp-orange)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round" />
+  <circle cx="20.5" cy="32.5" r="1.8" fill="#1E40AF" />
+  <path d="M17.5 37.5H25.5" stroke="#1E40AF" stroke-width="2" stroke-linecap="round" />
+</svg>

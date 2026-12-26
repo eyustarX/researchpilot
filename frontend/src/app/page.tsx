@@ -84,17 +84,18 @@ export default function Home() {
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-9 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         {/* Editorial Hero Header */}
         <section className="mx-auto max-w-3xl space-y-4 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
+          <div className="inline-flex items-center gap-2 rounded-full border border-accent-secondary/30 bg-orange-50 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-accent-secondary">
             <span>Academic Research Workspace</span>
           </div>
           <h1 className="font-serif text-4xl font-bold leading-[1.1] tracking-tight text-text sm:text-6xl">
-            Read &amp; discover research in{" "}
-            <span className="text-accent">3D</span>
+            Read &amp; discover{" "}
+            <span className="text-accent">academic</span>{" "}
+            <span className="text-accent-secondary">research</span>
           </h1>
           <p className="mx-auto max-w-2xl text-sm leading-relaxed text-text-muted sm:text-base">
-            Flip through real publications and cited synthesis briefs like a
-            gallery deck—or open the full-screen Research Studio to run five
-            collaborating AI agents on any question.
+            Flip through real publications and cited synthesis briefs—or open
+            the full-screen Research Studio to run five collaborating AI agents
+            on any question.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
@@ -134,7 +135,7 @@ export default function Home() {
           })}
         </div>
 
-        {/* 3D Fanned Cover-Flow Deck */}
+        {/* Fanned Cover-Flow Deck */}
         <ResearchCarousel3D
           key={selectedCategory}
           items={carouselCards}

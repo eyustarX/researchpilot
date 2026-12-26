@@ -13,9 +13,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ResearchPilot — 3D Academic Research Workspace",
+  title: "ResearchPilot — Academic Research Workspace",
   description:
-    "Browse curated research briefs in an interactive 3D library or launch multi-agent academic literature reviews with cited reports and Evidence Maps.",
+    "Browse real academic papers and curated briefs, or run multi-agent literature reviews with cited reports and interactive Evidence Maps.",
+  icons: {
+    icon: [
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    apple: "/logo.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -174,13 +174,13 @@ export default function ResearchCarousel3D({
 
   return (
     <div className="w-full space-y-6">
-      {/* Gallery Light 3D Cover-Flow Stage */}
+      {/* Gallery Light Cover-Flow Stage */}
       <div
         ref={stageRef}
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
-        aria-label="3D Research Briefs Cover Flow"
+        aria-label="Featured Research Carousel"
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -208,7 +208,7 @@ export default function ResearchCarousel3D({
           Scroll, drag, or use &larr; &rarr; keys
         </div>
 
-        {/* Fanned 3D Cover Cards */}
+        {/* Fanned Cover Cards */}
         {items.map((item, idx) => {
           const offset = getCircularOffset(idx, safeActive, items.length);
           const absOffset = Math.abs(offset);

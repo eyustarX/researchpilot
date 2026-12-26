@@ -90,7 +90,7 @@ function FeaturedBriefReaderContent() {
               href="/"
               className="font-medium text-text-muted transition-colors hover:text-accent-hover"
             >
-              3D Deck
+              Discover
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
