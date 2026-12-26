@@ -7,6 +7,11 @@ import { startResearch } from "@/lib/api";
 
 const DEMO_QUESTION =
   "How can machine learning improve road damage detection in developing countries?";
+const SUGGESTED_QUESTIONS = [
+  DEMO_QUESTION,
+  "What are the most effective battery storage technologies for rural microgrids?",
+  "How do urban tree canopies affect heat island temperatures in megacities?",
+];
 const HISTORY_STORAGE_KEY = "researchpilot-history";
 const SESSION_STORAGE_PREFIX = "researchpilot-session-";
 
@@ -25,18 +30,36 @@ function readRawHistory(): string {
   }
 }
 
+function deduplicateHistory(entries: HistoryEntry[]): HistoryEntry[] {
+  const seenQuestions = new Set<string>();
+  const unique: HistoryEntry[] = [];
+
+  // Entries are stored newest-first, so keeping the first occurrence preserves the most recent.
+  for (const entry of entries) {
+    const normalized = entry.question.trim().toLowerCase();
+    if (!normalized || seenQuestions.has(normalized)) {
+      continue;
+    }
+    seenQuestions.add(normalized);
+    unique.push(entry);
+  }
+
+  return unique;
+}
+
 function parseHistory(rawHistory: string): HistoryEntry[] {
   if (!rawHistory) return [];
   try {
     const parsed: unknown = JSON.parse(rawHistory);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
+    const valid = parsed.filter(
       (item): item is HistoryEntry =>
         typeof item === "object" &&
         item !== null &&
         typeof (item as Record<string, unknown>).id === "string" &&
         typeof (item as Record<string, unknown>).question === "string"
     );
+    return deduplicateHistory(valid);
   } catch {
     return [];
   }
@@ -58,7 +81,7 @@ export default function Home() {
   );
   const [localHistory, setLocalHistory] = useState<HistoryEntry[] | null>(null);
   const history = useMemo(
-    () => localHistory ?? parseHistory(rawHistory),
+    () => deduplicateHistory(localHistory ?? parseHistory(rawHistory)),
     [localHistory, rawHistory]
   );
 
@@ -87,8 +110,11 @@ export default function Home() {
         // Ignore storage errors so navigation still works when storage is blocked.
       }
 
+      const normalizedQuestion = trimmedQuestion.toLowerCase();
       const existingHistory = readHistoryFromStorage().filter(
-        (entry) => entry.id !== sessionId
+        (entry) =>
+          entry.id !== sessionId &&
+          entry.question.trim().toLowerCase() !== normalizedQuestion
       );
       const updatedHistory = [
         { id: sessionId, question: trimmedQuestion },
@@ -118,94 +144,140 @@ export default function Home() {
     }
   }
 
-  function handleUseDemoQuestion() {
-    setQuestion(DEMO_QUESTION);
+  function handleSelectQuestion(selected: string) {
+    setQuestion(selected);
     setError("");
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <main className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <h1 className="text-2xl font-semibold tracking-tight">ResearchPilot</h1>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          Enter a research question to search academic literature, extract
-          evidence, detect contradictions, and generate a cited report with an
-          interactive Evidence Map.
-        </p>
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-background font-sans text-text md:flex-row">
+      <aside className="max-h-[34dvh] w-full min-w-0 shrink-0 overflow-x-hidden overflow-y-auto border-b border-border bg-surface px-4 py-5 md:h-full md:max-h-none md:w-72 md:border-b-0 md:border-r md:p-6 lg:w-80">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          Recent searches
+        </h2>
+        {history.length === 0 ? (
+          <p className="mt-4 text-sm text-text-muted">
+            No recent searches yet.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-2.5">
+            {history.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`/research/${encodeURIComponent(item.id)}`}
+                  className="block w-full break-words rounded-xl border border-border bg-background px-3.5 py-2.5 text-left text-sm leading-snug text-text transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  {item.question}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="research-question"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
+      <main className="flex min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-8 md:px-10 md:py-12">
+        <div className="m-auto w-full min-w-0 max-w-[640px] space-y-7">
+          <header className="space-y-3 text-center">
+            <div className="inline-flex items-center justify-center gap-3">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 32 32"
+                fill="none"
+                className="h-8 w-8 shrink-0 sm:h-9 sm:w-9"
+              >
+                <circle
+                  cx="16"
+                  cy="16"
+                  r="13"
+                  stroke="var(--accent)"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M21.5 10.5L18.2 18.2L10.5 21.5L13.8 13.8L21.5 10.5Z"
+                  stroke="var(--accent)"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <circle cx="16" cy="16" r="1.75" fill="var(--accent)" />
+              </svg>
+              <h1 className="text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+                ResearchPilot
+              </h1>
+            </div>
+            <p className="text-sm text-text-muted sm:text-base">
+              Turn any research question into a cited, evidence-backed report.
+            </p>
+          </header>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <label htmlFor="research-question" className="sr-only">
               Research question
             </label>
-            <textarea
-              id="research-question"
-              name="question"
-              rows={4}
-              value={question}
-              disabled={isSubmitting}
-              onChange={(event) => {
-                setQuestion(event.target.value);
-                if (error) setError("");
-              }}
-              placeholder="Ask a research question..."
-              className="mt-2 w-full resize-y rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
-            />
+            <div className="rounded-2xl border border-border bg-surface transition-colors focus-within:border-accent">
+              <textarea
+                id="research-question"
+                name="question"
+                rows={3}
+                value={question}
+                disabled={isSubmitting}
+                onChange={(event) => {
+                  setQuestion(event.target.value);
+                  if (error) setError("");
+                }}
+                placeholder="Ask a research question..."
+                className="block w-full resize-none bg-transparent px-4 pt-4 pb-2 text-sm leading-relaxed text-text placeholder:text-text-muted focus:outline-none disabled:opacity-60 sm:text-base"
+              />
+              <div className="flex items-center justify-end px-3 pb-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSubmitting ? "Starting research..." : "Start research"}
+                </button>
+              </div>
+            </div>
+
             {error && (
               <p
-                className="mt-2 text-sm text-red-600 dark:text-red-400"
+                className="rounded-xl border border-accent bg-surface px-3.5 py-2 text-sm text-text"
                 role="alert"
               >
                 {error}
               </p>
             )}
-          </div>
+          </form>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-500/40 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-            >
-              {isSubmitting ? "Starting research..." : "Start research"}
-            </button>
+          <div className="flex flex-col items-center gap-4">
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={handleUseDemoQuestion}
-              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              onClick={() => handleSelectQuestion(DEMO_QUESTION)}
+              className="rounded-xl border border-border bg-transparent px-4 py-2 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
             >
               Use demo question
             </button>
-          </div>
-        </form>
 
-        <section className="mt-8 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            Recent searches
-          </h2>
-          {history.length === 0 ? (
-            <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-              No recent searches yet.
-            </p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {history.map((item, index) => (
-                <li key={`${item.id}-${index}`}>
-                  <Link
-                    href={`/research/${encodeURIComponent(item.id)}`}
-                    className="block w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-left text-sm text-zinc-800 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            <div className="w-full space-y-2.5 text-center">
+              <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
+                Suggested questions
+              </p>
+              <div className="flex flex-wrap justify-center gap-2.5">
+                {SUGGESTED_QUESTIONS.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => handleSelectQuestion(suggestion)}
+                    className="max-w-full break-words rounded-full border border-border bg-surface px-4 py-2 text-left text-xs leading-snug text-text-muted transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
                   >
-                    {item.question}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );

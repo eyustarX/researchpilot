@@ -113,9 +113,9 @@ function ResearchReportContent() {
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-        <main className="w-full max-w-4xl rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
+        <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <p className="text-sm text-text-muted">
             Loading report and Evidence Map...
           </p>
         </main>
@@ -125,28 +125,28 @@ function ResearchReportContent() {
 
   if (error || !report) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-        <main className="w-full max-w-2xl space-y-4 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <h1 className="text-2xl font-semibold tracking-tight">
+      <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
+        <main className="w-full min-w-0 max-w-[680px] space-y-4 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <h1 className="font-serif text-2xl font-semibold tracking-tight text-text">
             {error?.notReady
               ? "Report is still being prepared"
               : "Report unavailable"}
           </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-text-muted">
             {error?.message ?? "No report was found for this session."}
           </p>
           <div className="flex flex-wrap gap-3">
             {error?.notReady && (
               <Link
                 href={`/research/${encodeURIComponent(sessionId)}`}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900"
+                className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
               >
                 View progress
               </Link>
             )}
             <Link
               href="/"
-              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="rounded-xl border border-border bg-transparent px-4 py-2 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               New question
             </Link>
@@ -164,19 +164,19 @@ function ResearchReportContent() {
   const methodologyComparisons = report.methodology_comparisons ?? [];
 
   return (
-    <div className="flex flex-1 justify-center bg-zinc-50 px-4 py-10 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 print:bg-white print:p-0">
-      <main className="w-full max-w-4xl space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 print:border-0 print:shadow-none">
+    <div className="flex min-h-full w-full flex-1 justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12 print:bg-white print:p-0 print:text-black">
+      <main className="w-full min-w-0 max-w-[680px] space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Link
               href="/"
-              className="text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              className="text-sm font-medium text-text-muted transition-colors hover:text-accent-hover"
             >
               &larr; New question
             </Link>
             <Link
               href={`/research/${encodeURIComponent(sessionId)}`}
-              className="text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              className="text-sm font-medium text-text-muted transition-colors hover:text-accent-hover"
             >
               Progress
             </Link>
@@ -185,51 +185,51 @@ function ResearchReportContent() {
             <button
               type="button"
               onClick={handleDownloadMarkdown}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="rounded-xl border border-accent bg-transparent px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               Download Markdown
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               Print / Save PDF
             </button>
           </div>
         </div>
 
-        <header className="space-y-2 border-b border-zinc-200 pb-6 dark:border-zinc-800">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
+        <header className="space-y-3 rounded-2xl border border-border bg-surface p-5 sm:p-7 print:border-0 print:bg-white print:p-0">
+          <div className="flex flex-wrap items-start gap-2.5">
+            <h1 className="min-w-0 flex-1 break-words font-serif text-2xl font-semibold leading-tight tracking-tight text-text sm:text-3xl print:text-black">
               {report.title || report.question}
             </h1>
             {USE_MOCK && (
-              <span className="rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+              <span className="shrink-0 rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-text-muted print:hidden">
                 Mock data
               </span>
             )}
           </div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="break-words text-sm leading-relaxed text-text-muted print:text-zinc-600">
             {report.question}
           </p>
         </header>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold tracking-tight">
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
             Executive summary
           </h2>
-          <p className="text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+          <p className="break-words text-sm leading-7 text-text/90 print:text-zinc-800">
             {report.executive_summary || "No executive summary generated."}
           </p>
         </section>
 
-        <section className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <h2 className="text-lg font-semibold tracking-tight">
+        <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
             Key findings &amp; verified claims
           </h2>
           {report.claims.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-text-muted">
               No grounded claims were produced.
             </p>
           ) : (
@@ -237,13 +237,13 @@ function ResearchReportContent() {
               {report.claims.map((claim) => (
                 <li
                   key={claim.claim_id}
-                  className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                  className="rounded-xl border border-border bg-background p-4 text-sm print:border-zinc-200 print:bg-white"
                 >
-                  <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                  <p className="break-words font-medium leading-relaxed text-text print:text-black">
                     {claim.statement}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    <span className="rounded bg-zinc-200/70 px-2 py-0.5 font-medium capitalize text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                    <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 font-medium capitalize text-text print:border-zinc-300 print:bg-zinc-100 print:text-black">
                       Confidence: {claim.confidence}
                     </span>
                     {claim.citations.map((cit, idx) => {
@@ -253,7 +253,7 @@ function ResearchReportContent() {
                         <a
                           key={`${claim.claim_id}-${cit.paper_id}-${idx}`}
                           href={refNum ? `#ref-${refNum}` : "#references"}
-                          className="rounded border border-zinc-300 bg-white px-2 py-0.5 hover:border-blue-500 hover:text-blue-700 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:text-blue-300"
+                          className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-text-muted transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover print:border-zinc-300 print:bg-white print:text-black"
                         >
                           {refNum ? `[${refNum}]` : cit.paper_id} ({cit.stance})
                         </a>
@@ -266,27 +266,29 @@ function ResearchReportContent() {
           )}
         </section>
 
-        <section className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <h2 className="text-lg font-semibold tracking-tight">
+        <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
             Interactive evidence map
           </h2>
-          {evidenceMap ? (
-            <EvidenceMap data={evidenceMap} />
-          ) : (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Evidence Map is unavailable.
-            </p>
-          )}
+          <div className="min-w-0 overflow-x-auto">
+            {evidenceMap ? (
+              <EvidenceMap data={evidenceMap} />
+            ) : (
+              <p className="text-sm text-text-muted">
+                Evidence Map is unavailable.
+              </p>
+            )}
+          </div>
         </section>
 
         {methodologyComparisons.length > 0 && (
-          <section className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-            <h2 className="text-lg font-semibold tracking-tight">
+          <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
+            <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
               Methodology &amp; dataset comparison
             </h2>
-            <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <div className="overflow-x-auto rounded-xl border border-border print:border-zinc-300">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                <thead className="bg-background text-text print:bg-zinc-100 print:text-black">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Ref</th>
                     <th className="px-3 py-2 font-semibold">Methodology</th>
@@ -294,14 +296,14 @@ function ResearchReportContent() {
                     <th className="px-3 py-2 font-semibold">Limitations</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tbody className="divide-y divide-border print:divide-zinc-200">
                   {methodologyComparisons.map((item) => (
                     <tr key={item.paper_id} className="align-top">
                       <td className="whitespace-nowrap px-3 py-2.5 font-medium">
                         {item.ref_number ? (
                           <a
                             href={`#ref-${item.ref_number}`}
-                            className="text-blue-700 underline underline-offset-2 dark:text-blue-400"
+                            className="text-accent underline underline-offset-2 hover:text-accent-hover print:text-black"
                           >
                             [{item.ref_number}]
                           </a>
@@ -309,15 +311,15 @@ function ResearchReportContent() {
                           item.paper_id
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                      <td className="px-3 py-2.5 text-text-muted print:text-zinc-800">
                         {item.methodology}
                       </td>
-                      <td className="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                      <td className="px-3 py-2.5 text-text-muted print:text-zinc-800">
                         {item.datasets.length > 0
                           ? item.datasets.join(", ")
                           : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                      <td className="px-3 py-2.5 text-text-muted print:text-zinc-800">
                         {item.limitations.length > 0
                           ? item.limitations.join("; ")
                           : "—"}
@@ -330,12 +332,12 @@ function ResearchReportContent() {
           </section>
         )}
 
-        <section className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <h2 className="text-lg font-semibold tracking-tight">
+        <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
             Contradictions
           </h2>
           {report.contradictions.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-text-muted">
               No major contradictions detected across retrieved studies.
             </p>
           ) : (
@@ -343,16 +345,16 @@ function ResearchReportContent() {
               {report.contradictions.map((contradiction, index) => (
                 <li
                   key={`${contradiction.topic}-${index}`}
-                  className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                  className="rounded-xl border border-border bg-background p-4 text-sm print:border-zinc-200 print:bg-white"
                 >
-                  <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                  <p className="break-words font-medium text-text print:text-black">
                     {contradiction.topic}
                   </p>
-                  <p className="mt-1 text-zinc-700 dark:text-zinc-300">
+                  <p className="mt-1.5 break-words leading-relaxed text-text-muted print:text-zinc-800">
                     {contradiction.summary}
                   </p>
                   {contradiction.paper_ids.length > 0 && (
-                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    <p className="mt-2 text-xs text-text-muted">
                       Sources:{" "}
                       {contradiction.paper_ids
                         .map((pid) => {
@@ -368,18 +370,27 @@ function ResearchReportContent() {
           )}
         </section>
 
-        <section className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <h2 className="text-lg font-semibold tracking-tight">
+        <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
             Research gaps
           </h2>
           {report.research_gaps.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-text-muted">
               No specific research gaps recorded.
             </p>
           ) : (
-            <ul className="list-disc space-y-2 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
+            <ul className="space-y-2.5 text-sm">
               {report.research_gaps.map((gap, index) => (
-                <li key={index}>{gap}</li>
+                <li
+                  key={index}
+                  className="flex gap-3 rounded-xl border border-border bg-background p-4 leading-relaxed text-text-muted print:border-zinc-200 print:bg-white print:text-zinc-800"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  />
+                  <span className="min-w-0 break-words">{gap}</span>
+                </li>
               ))}
             </ul>
           )}
@@ -387,13 +398,13 @@ function ResearchReportContent() {
 
         <section
           id="references"
-          className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800"
+          className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white"
         >
-          <h2 className="text-lg font-semibold tracking-tight">References</h2>
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-text print:text-black">
+            References
+          </h2>
           {report.references.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              No references cited.
-            </p>
+            <p className="text-sm text-text-muted">No references cited.</p>
           ) : (
             <ul className="space-y-3">
               {report.references.map((reference, index) => {
@@ -402,28 +413,28 @@ function ResearchReportContent() {
                   <li
                     key={reference.paper_id}
                     id={`ref-${refNum}`}
-                    className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="rounded-xl border border-border bg-background p-4 text-sm print:border-zinc-200 print:bg-white"
                   >
-                    <div className="flex items-start gap-2">
-                      <span className="font-semibold text-blue-700 dark:text-blue-400">
+                    <div className="flex items-start gap-2.5">
+                      <span className="shrink-0 font-semibold text-accent print:text-black">
                         [{refNum}]
                       </span>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1">
                         {!USE_MOCK && reference.url ? (
                           <a
                             href={reference.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-medium text-zinc-900 underline decoration-zinc-400 underline-offset-2 transition-colors hover:text-zinc-600 dark:text-zinc-100 dark:decoration-zinc-600 dark:hover:text-zinc-300"
+                            className="break-words font-medium text-text underline decoration-border underline-offset-2 transition-colors hover:text-accent-hover hover:decoration-accent print:text-black"
                           >
                             {reference.title}
                           </a>
                         ) : (
-                          <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                          <p className="break-words font-medium text-text print:text-black">
                             {reference.title}
                           </p>
                         )}
-                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        <p className="break-words text-xs text-text-muted print:text-zinc-700">
                           {reference.authors.join(", ")}
                           {reference.year ? ` (${reference.year})` : ""}
                           {reference.venue ? ` · ${reference.venue}` : ""}
@@ -446,11 +457,9 @@ export default function ResearchReportPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-          <main className="w-full max-w-4xl rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Loading report...
-            </p>
+        <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
+          <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-6 sm:p-8">
+            <p className="text-sm text-text-muted">Loading report...</p>
           </main>
         </div>
       }

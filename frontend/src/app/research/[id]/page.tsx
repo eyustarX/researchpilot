@@ -108,79 +108,117 @@ function ResearchProgressContent() {
       ? STEP_ORDER.length
       : STEP_ORDER.indexOf(currentStep);
 
+  const statusBadgeClass =
+    statusData?.status === "completed"
+      ? "border-accent bg-accent/15 text-accent-hover"
+      : statusData?.status === "running"
+      ? "border-accent/60 bg-accent/10 text-accent"
+      : "border-border bg-background text-text-muted";
+
   return (
-    <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <main className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
+      <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-5 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-text">
               Research progress
             </h1>
             {USE_MOCK && (
-              <span className="rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+              <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-text-muted">
                 Mock data
               </span>
             )}
           </div>
-          <span className="rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-medium ${statusBadgeClass}`}
+          >
             {statusData ? STATUS_LABELS[statusData.status] : "Loading..."}
           </span>
         </div>
 
-        <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-          Question
-        </p>
-        <p className="mt-1 text-base font-medium text-zinc-900 dark:text-zinc-100">
-          {displayedQuestion}
-        </p>
+        <div className="mt-6 space-y-1.5">
+          <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
+            Question
+          </p>
+          <p className="break-words text-base font-medium leading-relaxed text-text">
+            {displayedQuestion}
+          </p>
+        </div>
 
         <div className="mt-6 space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-zinc-600 dark:text-zinc-400">
-              Current step:{" "}
-              <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                {STEP_LABELS[currentStep]}
-              </span>
+          <p className="text-sm text-text-muted">
+            Current step:{" "}
+            <span className="font-medium text-text">
+              {STEP_LABELS[currentStep]}
             </span>
-            <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
+          </p>
+          <div className="flex items-center gap-3">
+            <div
+              className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-background"
+              role="progressbar"
+              aria-valuenow={clampedProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Research progress"
+            >
+              <div
+                className="h-full rounded-full bg-accent transition-all duration-500"
+                style={{ width: `${clampedProgress}%` }}
+              />
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-text">
               {clampedProgress}%
             </span>
           </div>
-
-          <div
-            className="h-3 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
-            role="progressbar"
-            aria-valuenow={clampedProgress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Research progress"
-          >
-            <div
-              className="h-full rounded-full bg-blue-600 transition-all duration-500"
-              style={{ width: `${clampedProgress}%` }}
-            />
-          </div>
         </div>
 
-        <ol className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-5">
+        <ol className="mt-6 space-y-2.5">
           {STEP_ORDER.map((step, idx) => {
             const done = idx < currentIdx || statusData?.status === "completed";
             const active =
               idx === currentIdx &&
               statusData?.status !== "completed" &&
               statusData?.status !== "failed";
+
             return (
               <li
                 key={step}
-                className={`rounded-lg border px-2.5 py-2 text-center text-xs font-medium ${
+                className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${
                   done
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    ? "border-accent/40 bg-accent/10 text-text"
                     : active
-                    ? "border-blue-400 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400"
+                    ? "border-accent bg-accent/10 text-accent-hover"
+                    : "border-border bg-background/60 text-text-muted"
                 }`}
               >
-                {STEP_LABELS[step]}
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                  {done ? (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      className="h-5 w-5 text-accent"
+                    >
+                      <path
+                        d="M5 10.5L8.5 14L15 6.5"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : active ? (
+                    <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+                  ) : (
+                    <span className="h-2.5 w-2.5 rounded-full border border-border" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1 break-words font-medium">
+                  {STEP_LABELS[step]}
+                </span>
+                <span className="shrink-0 text-xs">
+                  {done ? "Done" : active ? "Running" : "Waiting"}
+                </span>
               </li>
             );
           })}
@@ -189,7 +227,7 @@ function ResearchProgressContent() {
         {fetchError && (
           <div
             role="alert"
-            className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300"
+            className="mt-5 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"
           >
             {fetchError}
           </div>
@@ -198,25 +236,25 @@ function ResearchProgressContent() {
         {statusData?.status === "failed" && (
           <div
             role="alert"
-            className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+            className="mt-5 rounded-xl border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm text-red-200"
           >
             {statusData.error_message ??
               "Something went wrong while running this research session."}
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-7 flex flex-wrap items-center gap-3">
           {statusData?.status === "completed" && (
             <Link
               href={`/research/${encodeURIComponent(sessionId)}/report`}
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-500/40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               View report &amp; Evidence Map
             </Link>
           )}
           <Link
             href="/"
-            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="rounded-xl border border-border bg-transparent px-5 py-2.5 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
           >
             New question
           </Link>
@@ -230,9 +268,9 @@ export default function ResearchProgressPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-          <main className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
+          <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-5 sm:p-8">
+            <p className="text-sm text-text-muted">
               Loading research progress...
             </p>
           </main>
