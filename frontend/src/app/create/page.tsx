@@ -4,6 +4,7 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -11,6 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import BrandLogo from "@/components/BrandLogo";
 import Navbar from "@/components/Navbar";
 import {
   fetchResearchLibrary,
@@ -27,85 +29,26 @@ const HISTORY_STORAGE_KEY = "researchpilot-history";
 const SESSION_STORAGE_PREFIX = "researchpilot-session-";
 const subscribeNoop = () => () => {};
 
-const RESEARCH_MODES = [
+const QUICK_PROMPTS = [
   {
-    id: "review",
-    label: "Literature Review",
-    hint: "Balanced synthesis with claims & Evidence Map",
-    prefix: "",
-  },
-  {
-    id: "contradictions",
-    label: "Contradiction Audit",
-    hint: "Focus on conflicting evidence & trade-offs",
-    prefix: "Compare conflicting findings and contradictions regarding: ",
-  },
-  {
-    id: "methodology",
-    label: "Methodology Benchmark",
-    hint: "Compare datasets, models, metrics & limits",
-    prefix: "Compare methodologies, datasets, and evaluation benchmarks for: ",
-  },
-  {
-    id: "gaps",
-    label: "Thesis Gap Finder",
-    hint: "Surface under-studied angles for proposals",
-    prefix: "Identify major open research gaps and future work opportunities in: ",
-  },
-] as const;
-
-const YEAR_OPTIONS = ["2018–2026", "2020–2026", "2023–2026"] as const;
-const SOURCE_OPTIONS = ["OpenAlex", "Crossref", "arXiv"] as const;
-const DEPTH_OPTIONS = [
-  { id: "quick", label: "Quick (~8 papers)" },
-  { id: "standard", label: "Standard (~12)" },
-  { id: "deep", label: "Deep (~20)" },
-] as const;
-
-const PIPELINE_AGENTS = [
-  { name: "Planner", role: "Splits into sub-questions" },
-  { name: "Literature", role: "Queries academic APIs" },
-  { name: "Evidence", role: "Extracts datasets & results" },
-  { name: "Reviewer", role: "Flags contradictions & gaps" },
-  { name: "Reporter", role: "Writes cited report + map" },
-];
-
-const STARTER_CARDS = [
-  {
-    category: "AI & Vision",
-    title: "ML Road Damage Detection",
+    label: "Road damage ML",
     question:
       "How can machine learning improve road damage detection in developing countries?",
   },
   {
-    category: "Clean Energy",
-    title: "Rural Microgrid Battery Storage",
+    label: "Solar microgrids",
     question:
       "What are the most effective battery storage technologies for rural solar microgrids?",
   },
   {
-    category: "Climate",
-    title: "Urban Canopies & Heat Islands",
+    label: "Urban heat islands",
     question:
       "How do urban tree canopies affect heat island temperatures in megacities?",
   },
   {
-    category: "Healthcare",
-    title: "LLMs in Clinical Triage",
+    label: "AI clinical triage",
     question:
       "How reliable are large language models for emergency clinical triage decision support?",
-  },
-  {
-    category: "Agriculture",
-    title: "Satellite AI for Smallholders",
-    question:
-      "Can satellite imagery and mobile AI improve crop yield for smallholder farmers?",
-  },
-  {
-    category: "Education",
-    title: "AI Tutors in CS Courses",
-    question:
-      "Do generative AI coding tutors improve long-term student learning outcomes in computer science?",
   },
 ];
 
@@ -151,17 +94,11 @@ function CreateStudioContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefilled = searchParams?.get("q") ?? "";
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [questionOverride, setQuestionOverride] = useState<string | null>(null);
   const question = questionOverride ?? prefilled;
-  const [selectedMode, setSelectedMode] = useState<string>("review");
-  const [yearRange, setYearRange] = useState<string>("2020–2026");
-  const [sources, setSources] = useState<string[]>([
-    "OpenAlex",
-    "Crossref",
-    "arXiv",
-  ]);
-  const [depth, setDepth] = useState<string>("standard");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [liveItems, setLiveItems] = useState<ResearchLibraryItem[]>([]);
@@ -181,12 +118,12 @@ function CreateStudioContent() {
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetchResearchLibrary({ limit: 15 });
+        const res = await fetchResearchLibrary({ limit: 20 });
         if (!cancelled && Array.isArray(res.items)) {
           setLiveItems(res.items);
         }
       } catch {
-        // Ignore cold-start errors; browser history stays visible.
+        // Keep local history available while backend wakes.
       }
     }
     load();
@@ -195,41 +132,30 @@ function CreateStudioContent() {
     };
   }, []);
 
-  function toggleSource(src: string) {
-    setSources((prev) =>
-      prev.includes(src)
-        ? prev.length > 1
-          ? prev.filter((item) => item !== src)
-          : prev
-        : [...prev, src]
-    );
-  }
+  // Auto-resize composer softly like ChatGPT / Gemini.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [question]);
 
-  async function submitQuestion() {
-    const trimmed = question.trim();
+  async function submitQuestion(textOverride?: string) {
+    const trimmed = (textOverride ?? question).trim();
     if (trimmed.length < 5) {
-      setError("Please enter a research question (at least 5 characters).");
+      setError("Enter a research question (at least 5 characters).");
       return;
     }
-
-    const modeObj = RESEARCH_MODES.find((m) => m.id === selectedMode);
-    const composedQuestion =
-      modeObj && modeObj.prefix && !trimmed.toLowerCase().startsWith(modeObj.prefix.toLowerCase())
-        ? `${modeObj.prefix}${trimmed}`
-        : trimmed;
 
     setError("");
     setIsSubmitting(true);
 
     try {
-      const accepted = await startResearch(composedQuestion);
+      const accepted = await startResearch(trimmed);
       const sessionId = accepted.session_id;
 
       try {
-        localStorage.setItem(
-          `${SESSION_STORAGE_PREFIX}${sessionId}`,
-          trimmed
-        );
+        localStorage.setItem(`${SESSION_STORAGE_PREFIX}${sessionId}`, trimmed);
       } catch {
         // Ignore storage errors.
       }
@@ -242,7 +168,7 @@ function CreateStudioContent() {
       );
       const updated = [{ id: sessionId, question: trimmed }, ...existing].slice(
         0,
-        12
+        15
       );
       try {
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
@@ -255,11 +181,11 @@ function CreateStudioContent() {
       setIsSubmitting(false);
       router.push(`/research/${encodeURIComponent(sessionId)}`);
     } catch (err) {
-      const msg =
+      setError(
         err instanceof Error
           ? err.message
-          : "Unable to start research session. Check that the backend API is running.";
-      setError(msg);
+          : "Unable to start research. Please try again."
+      );
       setIsSubmitting(false);
     }
   }
@@ -269,287 +195,217 @@ function CreateStudioContent() {
     void submitQuestion();
   }
 
-  function handleTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       void submitQuestion();
     }
   }
 
-  const sidebarItems =
+  const recentItems =
     liveItems.length > 0
       ? liveItems.map((item) => ({
           id: item.session_id,
           href: `/research/${encodeURIComponent(item.session_id)}/report`,
           label: item.title || item.question,
-          meta: `${item.category} · ${item.paper_count} papers`,
         }))
       : history.map((entry) => ({
           id: entry.id,
           href: `/research/${encodeURIComponent(entry.id)}`,
           label: entry.question,
-          meta: "Saved locally",
         }));
 
+  const canSend = question.trim().length >= 5 && !isSubmitting;
+
   return (
-    <div className="rp-grid-bg flex min-h-screen w-full flex-col bg-background font-sans text-text">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-background font-sans text-text">
       <Navbar />
 
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
-        {/* Full-Height Left Workspace Rail */}
-        <aside className="w-full shrink-0 border-b border-border bg-surface/85 px-4 py-5 backdrop-blur-sm lg:min-h-[calc(100dvh-4rem)] lg:w-80 lg:border-r lg:border-b-0 lg:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">
-              Recent Investigations
-            </h2>
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Clean Gemini/ChatGPT-style collapsible sidebar */}
+        <aside
+          className={`${
+            sidebarOpen ? "w-64 lg:w-72" : "w-0"
+          } hidden shrink-0 flex-col overflow-hidden border-r border-border/80 bg-surface-elevated transition-all duration-200 md:flex`}
+        >
+          <div className="flex h-full w-64 flex-col p-3.5 lg:w-72">
             <button
               type="button"
               onClick={() => {
                 setQuestionOverride("");
                 setError("");
+                textareaRef.current?.focus();
               }}
-              className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-[11px] font-semibold text-accent hover:border-accent"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm font-medium text-text shadow-xs transition-colors hover:border-accent hover:text-accent"
             >
-              + New
+              <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0">
+                <path
+                  d="M10 4v12M4 10h12"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>New research</span>
             </button>
-          </div>
 
-          {sidebarItems.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-border bg-surface-elevated/70 p-4 text-xs leading-relaxed text-text-muted">
-              Your completed live reports will appear here automatically. Try
-              one of the starter topics to launch your first multi-agent run.
+            <div className="mt-6 flex-1 overflow-y-auto pr-1">
+              <p className="px-2.5 text-[11px] font-semibold text-text-muted">
+                Recent
+              </p>
+              {recentItems.length === 0 ? (
+                <p className="mt-2 px-2.5 text-xs text-text-muted/80">
+                  No past sessions yet.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-0.5">
+                  {recentItems.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        className="block truncate rounded-lg px-2.5 py-2 text-sm text-text/85 transition-colors hover:bg-background hover:text-text"
+                        title={item.label}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          ) : (
-            <ul className="mt-4 max-h-48 space-y-2 overflow-y-auto lg:max-h-[calc(100dvh-14rem)]">
-              {sidebarItems.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={item.href}
-                    className="block rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 transition-all hover:border-accent hover:bg-white hover:shadow-sm"
-                  >
-                    <p className="line-clamp-2 text-sm font-medium leading-snug text-text">
-                      {item.label}
-                    </p>
-                    <p className="mt-1 text-[11px] text-text-muted">
-                      {item.meta}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
 
-          <div className="mt-6 border-t border-border pt-5">
-            <Link
-              href="/explore"
-              className="flex items-center justify-between rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent"
-            >
-              <span>Browse real academic papers</span>
-              <span aria-hidden="true">&rarr;</span>
-            </Link>
+            <div className="border-t border-border/70 pt-3">
+              <Link
+                href="/explore"
+                className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-text-muted transition-colors hover:bg-background hover:text-text"
+              >
+                <span>Open paper library</span>
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </div>
           </div>
         </aside>
 
-        {/* Full-Screen Main Studio Canvas */}
-        <main className="flex min-w-0 flex-1 flex-col justify-center px-4 py-8 sm:px-8 lg:px-14 lg:py-12">
-          <div className="mx-auto w-full max-w-4xl space-y-8">
-            <header className="space-y-2.5">
-              <span className="inline-flex items-center gap-2 rounded-full border border-accent-secondary/25 bg-accent-secondary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-accent-secondary">
-                Full-Screen Research Studio
-              </span>
-              <h1 className="font-serif text-3xl font-bold tracking-tight text-text sm:text-5xl">
-                Investigate any question with{" "}
-                <span className="text-accent">5 AI agents</span>
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-text-muted sm:text-base">
-                Choose a research mode, filter scope, and launch a full live
-                pipeline across OpenAlex, Crossref, and arXiv—generating a
-                grounded report, comparison table, and interactive Evidence Map.
-              </p>
-            </header>
+        {/* Full-screen open centered canvas */}
+        <main className="relative flex min-w-0 flex-1 flex-col bg-background">
+          {/* Tiny sidebar toggle */}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((open) => !open)}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            className="absolute top-4 left-4 hidden h-9 w-9 items-center justify-center rounded-lg border border-transparent text-text-muted transition-colors hover:border-border hover:bg-surface hover:text-text md:flex"
+          >
+            <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5">
+              <rect
+                x="2.5"
+                y="3.5"
+                width="15"
+                height="13"
+                rx="2.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+              <path d="M7.5 3.5v13" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
 
-            {/* Research Mode Selector */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {RESEARCH_MODES.map((mode) => {
-                const active = selectedMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => setSelectedMode(mode.id)}
-                    className={`rounded-2xl border p-3.5 text-left transition-all ${
-                      active
-                        ? "border-accent bg-accent text-white shadow-md"
-                        : "border-border bg-surface text-text hover:border-accent/60"
-                    }`}
-                  >
-                    <p className="text-sm font-semibold">{mode.label}</p>
-                    <p
-                      className={`mt-1 text-[11px] leading-snug ${
-                        active ? "text-white/85" : "text-text-muted"
-                      }`}
-                    >
-                      {mode.hint}
-                    </p>
-                  </button>
-                );
-              })}
+          <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pb-12 sm:px-6">
+            {/* Calm centered greeting */}
+            <div className="mb-8 flex flex-col items-center gap-4 text-center">
+              <BrandLogo size={48} showWordmark={false} />
+              <h1 className="font-serif text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+                What do you want to{" "}
+                <span className="text-accent">research</span>?
+              </h1>
             </div>
 
-            {/* Spacious Full-Width Composer */}
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div className="rounded-3xl border-2 border-border bg-surface shadow-[0_20px_50px_-28px_rgba(26,23,21,0.22)] transition-all focus-within:border-accent focus-within:shadow-[0_24px_60px_-24px_rgba(29,78,216,0.25)]">
-                <label htmlFor="studio-question" className="sr-only">
-                  Research question
+            {/* Single sleek floating composer */}
+            <form onSubmit={handleFormSubmit} className="w-full space-y-3">
+              <div className="rounded-[28px] border border-border bg-surface p-2 shadow-[0_14px_40px_-22px_rgba(26,23,21,0.22)] transition-all focus-within:border-accent/60 focus-within:shadow-[0_18px_48px_-20px_rgba(29,78,216,0.22)]">
+                <label htmlFor="research-input" className="sr-only">
+                  Ask a research question
                 </label>
                 <textarea
-                  id="studio-question"
-                  rows={5}
+                  ref={textareaRef}
+                  id="research-input"
+                  rows={1}
                   value={question}
                   disabled={isSubmitting}
-                  onKeyDown={handleTextareaKeyDown}
+                  onKeyDown={handleKeyDown}
                   onChange={(e) => {
                     setQuestionOverride(e.target.value);
                     if (error) setError("");
                   }}
-                  placeholder="Enter your research question or thesis topic..."
-                  className="block w-full resize-y bg-transparent px-5 pt-5 pb-3 text-base leading-relaxed text-text placeholder:text-text-muted focus:outline-none disabled:opacity-60 sm:text-lg"
+                  placeholder="Ask any research question…"
+                  className="block max-h-[220px] w-full resize-none bg-transparent px-4 pt-3 pb-2 text-base leading-relaxed text-text placeholder:text-text-muted focus:outline-none disabled:opacity-60"
                 />
 
-                {/* Scope Control Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-elevated/80 px-5 py-3.5 rounded-b-[22px]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Source toggles */}
-                    {SOURCE_OPTIONS.map((src) => {
-                      const on = sources.includes(src);
-                      return (
-                        <button
-                          key={src}
-                          type="button"
-                          onClick={() => toggleSource(src)}
-                          className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                            on
-                              ? "border-accent/40 bg-accent/10 text-accent"
-                              : "border-border bg-white text-text-muted"
-                          }`}
-                        >
-                          {on ? "✓ " : ""}
-                          {src}
-                        </button>
-                      );
-                    })}
-
-                    <select
-                      aria-label="Year range"
-                      value={yearRange}
-                      onChange={(e) => setYearRange(e.target.value)}
-                      className="rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-text focus:border-accent focus:outline-none"
-                    >
-                      {YEAR_OPTIONS.map((yr) => (
-                        <option key={yr} value={yr}>
-                          {yr}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      aria-label="Research depth"
-                      value={depth}
-                      onChange={(e) => setDepth(e.target.value)}
-                      className="rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-text focus:border-accent focus:outline-none"
-                    >
-                      {DEPTH_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <span className="hidden text-[11px] text-text-muted sm:inline">
-                      Ctrl + Enter
-                    </span>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="inline-flex items-center gap-2 rounded-xl bg-accent-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent-secondary disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <span>
-                        {isSubmitting ? "Launching..." : "Start Research"}
-                      </span>
-                      <span aria-hidden="true">&rarr;</span>
-                    </button>
-                  </div>
+                <div className="flex items-center justify-between px-2 pb-1 pt-1">
+                  <span className="px-2 text-xs text-text-muted">
+                    OpenAlex · Crossref · arXiv
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={!canSend}
+                    aria-label="Start research"
+                    className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${
+                      canSend
+                        ? "bg-accent-secondary text-white shadow-sm hover:scale-105 hover:bg-accent-gold"
+                        : "bg-border/70 text-text-muted cursor-not-allowed"
+                    }`}
+                  >
+                    {isSubmitting ? (
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    ) : (
+                      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                        <path
+                          d="M10 15.5V4.5M10 4.5L5.5 9M10 4.5L14.5 9"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </button>
                 </div>
               </div>
 
               {error && (
                 <p
                   role="alert"
-                  className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm text-red-800"
+                  className="px-4 text-center text-xs font-medium text-red-700"
                 >
                   {error}
                 </p>
               )}
-              <p className="text-[11px] text-text-muted">
-                Note: Live backend currently queries OpenAlex, Crossref, and
-                arXiv with ~12 deduplicated papers per run; mode framing is
-                applied directly to your investigation prompt.
-              </p>
             </form>
 
-            {/* 5-Agent Pipeline Visual */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-              {PIPELINE_AGENTS.map((agent, idx) => (
-                <div
-                  key={agent.name}
-                  className="rounded-2xl border border-border bg-surface p-3 shadow-sm"
+            {/* Minimal quiet suggestion chips */}
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              {QUICK_PROMPTS.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setQuestionOverride(item.question);
+                    setError("");
+                    textareaRef.current?.focus();
+                  }}
+                  className="rounded-full border border-border bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-accent hover:text-text disabled:opacity-50"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/10 font-mono text-[10px] font-bold text-accent">
-                      {idx + 1}
-                    </span>
-                    <span className="text-xs font-semibold text-text">
-                      {agent.name}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-text-muted">
-                    {agent.role}
-                  </p>
-                </div>
+                  {item.label}
+                </button>
               ))}
             </div>
 
-            {/* Starter Suggestion Cards */}
-            <section className="space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">
-                Try a curated research prompt
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {STARTER_CARDS.map((card) => (
-                  <button
-                    key={card.title}
-                    type="button"
-                    onClick={() => {
-                      setQuestionOverride(card.question);
-                      setError("");
-                    }}
-                    className="group rounded-2xl border border-border bg-surface p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-md"
-                  >
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent-secondary">
-                      {card.category}
-                    </span>
-                    <p className="mt-1 text-sm font-semibold text-text group-hover:text-accent">
-                      {card.title}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs text-text-muted">
-                      {card.question}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </section>
+            <p className="mt-8 text-center text-[11px] text-text-muted/80">
+              Press <span className="font-medium text-text-muted">Enter</span>{" "}
+              to generate a cited report &amp; Evidence Map ·{" "}
+              <span className="font-medium text-text-muted">Shift + Enter</span>{" "}
+              for a new line
+            </p>
           </div>
         </main>
       </div>
@@ -562,7 +418,7 @@ export default function CreateStudioPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-background text-sm text-text-muted">
-          Loading Research Studio...
+          Loading…
         </div>
       }
     >
