@@ -191,7 +191,7 @@ function ResearchReportContent() {
               {error?.notReady && (
                 <Link
                   href={`/research/${encodeURIComponent(sessionId)}`}
-                  className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-accent-hover"
+                  className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
                 >
                   View progress
                 </Link>
@@ -258,7 +258,7 @@ function ResearchReportContent() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-background transition-colors hover:bg-accent-hover"
+              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
             >
               Print / Save PDF
             </button>
@@ -462,8 +462,8 @@ function ResearchReportContent() {
                 >
                   <span className="min-w-0 break-words">{gap}</span>
                   <Link
-                    href={`/?q=${encodeURIComponent(gap)}#create`}
-                    className="shrink-0 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-background print:hidden"
+                    href={`/create?q=${encodeURIComponent(gap)}`}
+                    className="shrink-0 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white print:hidden"
                   >
                     Research this gap &rarr;
                   </Link>

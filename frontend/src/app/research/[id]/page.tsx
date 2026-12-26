@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import Navbar from "@/components/Navbar";
 import {
   USE_MOCK,
   fetchResearchStatus,
@@ -116,8 +117,10 @@ function ResearchProgressContent() {
       : "border-border bg-background text-text-muted";
 
   return (
-    <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
-      <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-5 sm:p-8">
+    <div className="rp-grid-bg flex min-h-screen w-full flex-col bg-background font-sans text-text">
+      <Navbar />
+      <div className="flex flex-1 items-center justify-center px-4 py-10 sm:py-14">
+      <main className="w-full min-w-0 max-w-2xl rounded-3xl border border-border bg-surface p-6 shadow-[0_24px_60px_-28px_rgba(26,23,21,0.2)] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-text">
@@ -227,7 +230,7 @@ function ResearchProgressContent() {
         {fetchError && (
           <div
             role="alert"
-            className="mt-5 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"
+            className="mt-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
           >
             {fetchError}
           </div>
@@ -236,7 +239,7 @@ function ResearchProgressContent() {
         {statusData?.status === "failed" && (
           <div
             role="alert"
-            className="mt-5 rounded-xl border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm text-red-200"
+            className="mt-5 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
             {statusData.error_message ??
               "Something went wrong while running this research session."}
@@ -247,19 +250,20 @@ function ResearchProgressContent() {
           {statusData?.status === "completed" && (
             <Link
               href={`/research/${encodeURIComponent(sessionId)}/report`}
-              className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+              className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               View report &amp; Evidence Map
             </Link>
           )}
           <Link
-            href="/"
-            className="rounded-xl border border-border bg-transparent px-5 py-2.5 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+            href="/create"
+            className="rounded-xl border border-border bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-text transition-colors hover:border-accent hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent"
           >
             New question
           </Link>
         </div>
       </main>
+      </div>
     </div>
   );
 }

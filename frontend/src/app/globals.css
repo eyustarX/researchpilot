@@ -1,16 +1,17 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #090814;
-  --surface: #131126;
-  --surface-elevated: #1D1938;
-  --border: #312B59;
-  --text: #F5F3FF;
-  --text-muted: #A69FC7;
-  --accent: #FF6B4A;
-  --accent-hover: #FF8C6B;
-  --accent-secondary: #A855F7;
-  --accent-gold: #FBBF24;
+  --background: #F6F1E7;
+  --surface: #FFFFFF;
+  --surface-elevated: #FBF8F2;
+  --border: #E0D7C6;
+  --text: #1A1715;
+  --text-muted: #5F5950;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-secondary: #D9480F;
+  --accent-gold: #B45309;
 }
 
 @theme inline {
@@ -45,11 +46,11 @@ body {
 .rp-grid-bg {
   background-color: var(--background);
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.22) 0%, transparent 38%),
-    radial-gradient(circle at 88% 16%, rgba(255, 107, 74, 0.18) 0%, transparent 36%),
-    radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.10) 0%, transparent 40%),
-    radial-gradient(rgba(196, 181, 253, 0.09) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px;
+    radial-gradient(circle at 8% 8%, rgba(29, 78, 216, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 92% 14%, rgba(217, 72, 15, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 50% 96%, rgba(4, 120, 87, 0.06) 0%, transparent 42%),
+    radial-gradient(rgba(95, 89, 80, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
 }
 
 .rp-stage-3d {
@@ -77,7 +78,7 @@ body {
     90deg,
     rgba(255, 255, 255, 0.28) 0%,
     rgba(255, 255, 255, 0.06) 3%,
-    rgba(0, 0, 0, 0.36) 5.5%,
+    rgba(0, 0, 0, 0.32) 5.5%,
     rgba(255, 255, 255, 0) 9%
   );
 }
@@ -85,15 +86,15 @@ body {
 .rp-aurora-border {
   background: linear-gradient(
     135deg,
-    rgba(255, 107, 74, 0.55) 0%,
-    rgba(168, 85, 247, 0.5) 50%,
-    rgba(251, 191, 36, 0.45) 100%
+    #1D4ED8 0%,
+    #7C3AED 50%,
+    #D9480F 100%
   );
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) var(--background);
+  scrollbar-color: #CFC4B0 var(--background);
 }
 
 *::-webkit-scrollbar {
@@ -106,7 +107,7 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--border);
+  background-color: #CFC4B0;
   border-radius: 9999px;
 }
 

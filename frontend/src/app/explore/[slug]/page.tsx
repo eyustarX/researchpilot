@@ -117,7 +117,7 @@ function FeaturedBriefReaderContent() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-background transition-colors hover:bg-accent-hover"
+              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
             >
               Print / PDF
             </button>
@@ -147,7 +147,7 @@ function FeaturedBriefReaderContent() {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 print:hidden">
               <Link
-                href={`/?q=${encodeURIComponent(brief.question)}#create`}
+                href={`/create?q=${encodeURIComponent(brief.question)}`}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg transition-transform hover:-translate-y-0.5"
               >
                 <span>Run live search on this topic</span>
@@ -286,8 +286,8 @@ function FeaturedBriefReaderContent() {
               >
                 <span className="leading-relaxed text-text-muted">{gap}</span>
                 <Link
-                  href={`/?q=${encodeURIComponent(gap)}#create`}
-                  className="shrink-0 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-background print:hidden"
+                  href={`/create?q=${encodeURIComponent(gap)}`}
+                  className="shrink-0 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white print:hidden"
                 >
                   Research this gap &rarr;
                 </Link>

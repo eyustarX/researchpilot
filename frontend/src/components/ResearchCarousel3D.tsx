@@ -70,7 +70,6 @@ export default function ResearchCarousel3D({
     [items.length]
   );
 
-  // Track viewport width for clean mobile fan spacing without overflow.
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 640px)");
     const update = () => setIsCompact(mq.matches);
@@ -79,7 +78,6 @@ export default function ResearchCarousel3D({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Car-screen smooth mouse-wheel/trackpad cover scrolling over the deck.
   useEffect(() => {
     const el = stageRef.current;
     if (!el || items.length <= 1) return;
@@ -91,14 +89,7 @@ export default function ResearchCarousel3D({
           : event.deltaY;
       if (Math.abs(dominant) < 10) return;
 
-      // Prevent normal vertical scrolling only for horizontal swipes or gentle wheel flicks inside the deck.
-      const isHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-      if (isHorizontal || event.shiftKey) {
-        event.preventDefault();
-      } else {
-        event.preventDefault();
-      }
-
+      event.preventDefault();
       const now = Date.now();
       if (now - wheelLockRef.current < 260) return;
       wheelLockRef.current = now;
@@ -126,7 +117,6 @@ export default function ResearchCarousel3D({
       return;
     }
 
-    // Subtle 3D specular tilt on the active center card when hovering.
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
     const relX = (event.clientX - rect.left) / rect.width;
@@ -154,9 +144,7 @@ export default function ResearchCarousel3D({
   }
 
   function handlePointerLeave() {
-    if (dragStartXRef.current !== null) {
-      handlePointerUp();
-    }
+    if (dragStartXRef.current !== null) handlePointerUp();
     setTilt({ rx: 0, ry: 0, gx: 50, gy: 35 });
   }
 
@@ -172,21 +160,21 @@ export default function ResearchCarousel3D({
 
   if (items.length === 0 || !activeItem) {
     return (
-      <div className="rounded-3xl border border-border bg-surface/60 px-6 py-16 text-center text-sm text-text-muted">
+      <div className="rounded-3xl border border-border bg-surface px-6 py-16 text-center text-sm text-text-muted shadow-sm">
         No research briefs match this category yet.
       </div>
     );
   }
 
-  const spacing1 = isCompact ? 112 : 178;
-  const spacing2 = isCompact ? 196 : 332;
-  const cardWidth = isCompact ? 204 : 244;
-  const cardHeight = isCompact ? 276 : 332;
+  const spacing1 = isCompact ? 112 : 184;
+  const spacing2 = isCompact ? 196 : 340;
+  const cardWidth = isCompact ? 204 : 248;
+  const cardHeight = isCompact ? 276 : 336;
   const dragShift = isDragging ? dragDeltaX * 0.42 : 0;
 
   return (
     <div className="w-full space-y-6">
-      {/* 3D Car-Screen Cover-Flow Stage */}
+      {/* Gallery Light 3D Cover-Flow Stage */}
       <div
         ref={stageRef}
         tabIndex={0}
@@ -199,28 +187,24 @@ export default function ResearchCarousel3D({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerLeave}
-        className="rp-stage-3d relative mx-auto flex h-[340px] w-full max-w-5xl cursor-grab select-none items-center justify-center overflow-hidden rounded-[32px] border border-white/10 bg-[#0A1020]/70 px-4 outline-none backdrop-blur-md active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-accent sm:h-[420px]"
+        className="rp-stage-3d relative mx-auto flex h-[350px] w-full max-w-6xl cursor-grab select-none items-center justify-center overflow-hidden rounded-[32px] border border-border bg-[#EFE8DA]/90 px-4 shadow-[0_24px_60px_-28px_rgba(26,23,21,0.22)] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-accent sm:h-[436px]"
       >
-        {/* Ambient shifting spotlight matching centered cover theme */}
+        {/* Soft colored gallery tint matching active book cover */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 transition-all duration-700"
           style={{
-            background: `radial-gradient(circle at 50% 42%, ${activeTheme.glowRgba} 0%, rgba(7, 11, 22, 0) 64%)`,
+            background: `radial-gradient(circle at 50% 42%, ${activeTheme.glowRgba.replace(/0\.\d+\)/, "0.18)")} 0%, rgba(239, 232, 218, 0) 64%)`,
           }}
         />
-        {/* Reflective floor horizon glow */}
+        {/* Natural floor shadow beneath active cover */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-12 bottom-3 h-10 rounded-full blur-2xl transition-all duration-700"
-          style={{
-            background: activeTheme.glowRgba,
-            opacity: 0.45,
-          }}
+          className="pointer-events-none absolute bottom-5 left-1/2 h-8 w-56 -translate-x-1/2 rounded-full bg-black/20 blur-xl"
         />
 
-        {/* Subtle interaction hint */}
-        <div className="pointer-events-none absolute top-3.5 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-black/35 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-white/65 backdrop-blur-md">
+        {/* Subtle interaction pill */}
+        <div className="pointer-events-none absolute top-3.5 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-white/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted shadow-sm backdrop-blur-md">
           Scroll, drag, or use &larr; &rarr; keys
         </div>
 
@@ -249,8 +233,8 @@ export default function ResearchCarousel3D({
             rotateZ = sign * 7.5;
             rotateY = -sign * 22;
             scale = 0.89;
-            opacity = 0.94;
-            brightness = 0.84;
+            opacity = 0.96;
+            brightness = 0.92;
             zIndex = 20;
           } else if (absOffset === 2) {
             const sign = Math.sign(offset);
@@ -260,8 +244,8 @@ export default function ResearchCarousel3D({
             rotateZ = sign * 14.5;
             rotateY = -sign * 34;
             scale = 0.75;
-            opacity = isCompact ? 0.55 : 0.76;
-            brightness = 0.65;
+            opacity = isCompact ? 0.65 : 0.84;
+            brightness = 0.82;
             zIndex = 10;
           } else if (absOffset > 2) {
             const sign = Math.sign(offset);
@@ -272,7 +256,7 @@ export default function ResearchCarousel3D({
             rotateY = -sign * 42;
             scale = 0.6;
             opacity = 0;
-            brightness = 0.45;
+            brightness = 0.7;
             zIndex = 1;
           } else {
             translateX = dragShift;
@@ -280,7 +264,6 @@ export default function ResearchCarousel3D({
             rotateY = isDragging ? -dragShift * 0.09 : tilt.ry;
           }
 
-          const cardTheme = getCoverTheme(item.category);
           const transform = `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateZ(${rotateZ}deg) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`;
 
           return (
@@ -304,8 +287,8 @@ export default function ResearchCarousel3D({
                 filter: `brightness(${brightness})`,
                 zIndex,
                 boxShadow: isCenter
-                  ? `0 28px 65px -12px rgba(0,0,0,0.85), 0 0 42px -8px ${cardTheme.glowRgba}`
-                  : "0 20px 44px -14px rgba(0,0,0,0.78)",
+                  ? "0 30px 60px -14px rgba(26,23,21,0.45), 0 8px 20px -6px rgba(26,23,21,0.22)"
+                  : "0 22px 38px -14px rgba(26,23,21,0.34)",
               }}
               className={`rp-card-3d absolute rounded-[22px] ${
                 isDragging ? "rp-card-3d-dragging" : ""
@@ -318,7 +301,7 @@ export default function ResearchCarousel3D({
                     onClick={() => {
                       if (!didDragMoveRef.current) onSelectItem(item);
                     }}
-                    className="relative block h-full w-full rounded-[22px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="relative block h-full w-full rounded-[22px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     aria-label={`Read paper: ${item.title}`}
                   >
                     <CoverArtwork
@@ -331,9 +314,9 @@ export default function ResearchCarousel3D({
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[22px] opacity-65 transition-opacity duration-300"
+                      className="pointer-events-none absolute inset-0 rounded-[22px] opacity-60 transition-opacity duration-300"
                       style={{
-                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 56%)`,
+                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 56%)`,
                       }}
                     />
                   </button>
@@ -344,7 +327,7 @@ export default function ResearchCarousel3D({
                     onClick={(e) => {
                       if (didDragMoveRef.current) e.preventDefault();
                     }}
-                    className="relative block h-full w-full rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="relative block h-full w-full rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     aria-label={`Open report: ${item.title}`}
                   >
                     <CoverArtwork
@@ -355,12 +338,11 @@ export default function ResearchCarousel3D({
                       yearSpan={item.yearSpan}
                       isActive
                     />
-                    {/* Moving specular sheen across active card */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[22px] opacity-65 transition-opacity duration-300"
+                      className="pointer-events-none absolute inset-0 rounded-[22px] opacity-60 transition-opacity duration-300"
                       style={{
-                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 56%)`,
+                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 56%)`,
                       }}
                     />
                   </Link>
@@ -380,7 +362,7 @@ export default function ResearchCarousel3D({
           );
         })}
 
-        {/* Left / Right tactile carousel buttons */}
+        {/* Left / Right buttons */}
         {items.length > 1 && (
           <>
             <button
@@ -390,7 +372,7 @@ export default function ResearchCarousel3D({
                 goStep(-1);
               }}
               aria-label="Previous research brief"
-              className="absolute left-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-all hover:scale-105 hover:border-accent hover:bg-black/70 focus:outline-none focus:ring-2 focus:ring-accent sm:left-5 sm:h-11 sm:w-11"
+              className="absolute left-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white/95 text-text shadow-md transition-all hover:scale-105 hover:border-accent hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent sm:left-5 sm:h-11 sm:w-11"
             >
               <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5">
                 <path
@@ -409,7 +391,7 @@ export default function ResearchCarousel3D({
                 goStep(1);
               }}
               aria-label="Next research brief"
-              className="absolute right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-all hover:scale-105 hover:border-accent hover:bg-black/70 focus:outline-none focus:ring-2 focus:ring-accent sm:right-5 sm:h-11 sm:w-11"
+              className="absolute right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white/95 text-text shadow-md transition-all hover:scale-105 hover:border-accent hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent sm:right-5 sm:h-11 sm:w-11"
             >
               <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5">
                 <path
@@ -424,9 +406,9 @@ export default function ResearchCarousel3D({
           </>
         )}
 
-        {/* Pagination dots */}
+        {/* Dots */}
         {items.length > 1 && (
-          <div className="absolute bottom-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-md">
+          <div className="absolute bottom-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-white/90 px-3 py-1.5 shadow-sm backdrop-blur-md">
             {items.map((item, idx) => (
               <button
                 key={item.id}
@@ -438,8 +420,8 @@ export default function ResearchCarousel3D({
                 }}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   idx === safeActive
-                    ? "w-6 bg-white"
-                    : "w-1.5 bg-white/35 hover:bg-white/65"
+                    ? "w-6 bg-accent"
+                    : "w-1.5 bg-text-muted/35 hover:bg-text-muted"
                 }`}
               />
             ))}
@@ -447,29 +429,23 @@ export default function ResearchCarousel3D({
         )}
       </div>
 
-      {/* Active Research Preview Panel */}
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 rounded-3xl border border-border/80 bg-surface/85 p-5 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:p-6 md:flex-row md:items-center md:justify-between">
-        <div className="min-w-0 flex-1 space-y-2.5">
+      {/* Active Research Preview Strip */}
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 rounded-3xl border border-border bg-surface p-5 shadow-[0_18px_40px_-24px_rgba(26,23,21,0.18)] sm:p-6 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{
-                backgroundColor: activeTheme.glowRgba,
-                color: "#F8FAFC",
-              }}
-            >
+            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-white">
               {activeItem.sourceLabel}
             </span>
-            <span className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[11px] text-text-muted">
+            <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-text">
               {activeItem.category}
             </span>
             <span className="text-[11px] text-text-muted">
-              {activeItem.paperCount} papers · {activeItem.claimCount} claims ·{" "}
-              {activeItem.contradictionCount} contradictions ·{" "}
-              {activeItem.gapCount} gaps
+              {activeItem.paperCount} paper{activeItem.paperCount === 1 ? "" : "s"} ·{" "}
+              {activeItem.claimCount > 0 ? `${activeItem.claimCount} items · ` : ""}
+              {activeItem.yearSpan}
             </span>
           </div>
-          <h2 className="font-serif text-xl font-semibold tracking-tight text-text sm:text-2xl">
+          <h2 className="font-serif text-xl font-bold tracking-tight text-text sm:text-2xl">
             {activeItem.title}
           </h2>
           <p className="line-clamp-2 text-sm leading-relaxed text-text-muted">
@@ -482,7 +458,7 @@ export default function ResearchCarousel3D({
             <button
               type="button"
               onClick={() => onSelectItem(activeItem)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent via-pink-500 to-accent-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               <span>{ctaLabel}</span>
               <span aria-hidden="true">&rarr;</span>
@@ -490,20 +466,27 @@ export default function ResearchCarousel3D({
           ) : (
             <Link
               href={activeItem.href}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent via-pink-500 to-accent-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
             >
               <span>{ctaLabel}</span>
               <span aria-hidden="true">&rarr;</span>
             </Link>
           )}
-          {onInvestigateTopic && (
+          {onInvestigateTopic ? (
             <button
               type="button"
               onClick={() => onInvestigateTopic(activeItem.question)}
-              className="inline-flex items-center justify-center rounded-xl border border-border bg-background/70 px-4 py-2 text-xs font-medium text-text transition-colors hover:border-accent hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+              className="inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-secondary hover:text-accent-secondary"
             >
-              Run live search on this
+              Investigate in Studio &rarr;
             </button>
+          ) : (
+            <Link
+              href={`/create?q=${encodeURIComponent(activeItem.question)}`}
+              className="inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-secondary hover:text-accent-secondary"
+            >
+              Investigate in Studio &rarr;
+            </Link>
           )}
         </div>
       </div>

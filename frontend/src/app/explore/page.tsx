@@ -228,10 +228,7 @@ export default function ExploreLibraryPage() {
             </p>
             <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
               Read{" "}
-              <span className="bg-gradient-to-r from-accent via-pink-400 to-accent-secondary bg-clip-text text-transparent">
-                real papers
-              </span>{" "}
-              &amp; AI reports
+              <span className="text-accent">real papers</span> &amp; AI reports
             </h1>
             <p className="max-w-2xl text-sm text-text-muted">
               Pull real academic publications straight from{" "}
@@ -252,7 +249,7 @@ export default function ExploreLibraryPage() {
                 onClick={() => setLibraryTab("papers")}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                   libraryTab === "papers"
-                    ? "bg-gradient-to-r from-accent to-accent-secondary text-white shadow-md"
+                    ? "bg-accent text-white shadow-sm"
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -263,7 +260,7 @@ export default function ExploreLibraryPage() {
                 onClick={() => setLibraryTab("reports")}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                   libraryTab === "reports"
-                    ? "bg-gradient-to-r from-accent to-accent-secondary text-white shadow-md"
+                    ? "bg-accent text-white shadow-sm"
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -278,7 +275,7 @@ export default function ExploreLibraryPage() {
                 onClick={() => setViewMode("deck")}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   viewMode === "deck"
-                    ? "bg-white text-slate-950"
+                    ? "bg-text text-white"
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -289,7 +286,7 @@ export default function ExploreLibraryPage() {
                 onClick={() => setViewMode("grid")}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   viewMode === "grid"
-                    ? "bg-white text-slate-950"
+                    ? "bg-text text-white"
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -334,8 +331,8 @@ export default function ExploreLibraryPage() {
                 onClick={() => handleCategoryClick(cat)}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
                   category === cat
-                    ? "border-transparent bg-gradient-to-r from-accent to-accent-secondary text-white shadow-sm"
-                    : "border-border bg-background/60 text-text-muted hover:border-accent/60 hover:text-text"
+                    ? "border-accent bg-accent text-white shadow-sm"
+                    : "border-border bg-surface-elevated text-text-muted hover:border-accent/60 hover:text-text"
                 }`}
               >
                 {cat}
@@ -356,10 +353,10 @@ export default function ExploreLibraryPage() {
               </p>
             </div>
           ) : papersError ? (
-            <div className="rounded-3xl border border-rose-500/40 bg-rose-950/30 px-6 py-12 text-center">
-              <p className="text-sm text-rose-200">{papersError}</p>
-              <p className="mt-2 text-xs text-text-muted">
-                Render may still be deploying the new `/api/papers` endpoint—try
+            <div className="rounded-3xl border border-red-300 bg-red-50 px-6 py-12 text-center">
+              <p className="text-sm font-medium text-red-800">{papersError}</p>
+              <p className="mt-2 text-xs text-red-700/80">
+                Render may still be deploying the `/api/papers` endpoint—try
                 again in a moment.
               </p>
               <button
@@ -391,7 +388,7 @@ export default function ExploreLibraryPage() {
                 const cat = inferCategoryFromPaper(paper, category);
                 return (
                   <div key={paper.paper_id} className="flex flex-col gap-3">
-                    <TiltCard3D className="h-[340px] w-full rounded-[22px] shadow-[0_24px_55px_-20px_rgba(0,0,0,0.85)]">
+                    <TiltCard3D className="h-[340px] w-full rounded-[22px] shadow-[0_24px_48px_-20px_rgba(26,23,21,0.34)]">
                       <button
                         type="button"
                         onClick={() => setSelectedPaper(paper)}
@@ -447,7 +444,7 @@ export default function ExploreLibraryPage() {
               No reports match &ldquo;{searchInput}&rdquo;.
             </p>
             <Link
-              href={`/?q=${encodeURIComponent(searchInput)}#create`}
+              href={`/create?q=${encodeURIComponent(searchInput)}`}
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
             >
               Research this topic &rarr;
@@ -462,7 +459,7 @@ export default function ExploreLibraryPage() {
           <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {reportCards.map((card) => (
               <div key={card.id} className="flex flex-col gap-3">
-                <TiltCard3D className="h-[340px] w-full rounded-[22px] shadow-[0_24px_55px_-20px_rgba(0,0,0,0.85)]">
+                <TiltCard3D className="h-[340px] w-full rounded-[22px] shadow-[0_24px_48px_-20px_rgba(26,23,21,0.34)]">
                   <Link href={card.href} className="block h-full w-full">
                     <CoverArtwork
                       title={card.title}

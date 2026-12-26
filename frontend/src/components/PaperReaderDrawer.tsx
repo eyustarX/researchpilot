@@ -58,7 +58,7 @@ export default function PaperReaderDrawer({
       onClick={onClose}
     >
       <aside
-        className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl"
+        className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-border bg-surface text-text shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Colored Editorial Header */}
@@ -126,9 +126,9 @@ export default function PaperReaderDrawer({
               </a>
             )}
             <Link
-              href={`/?q=${encodeURIComponent(paper.title)}#create`}
+              href={`/create?q=${encodeURIComponent(paper.title)}`}
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-xs font-medium text-text transition-colors hover:border-accent-secondary hover:text-accent-secondary"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-semibold text-text transition-colors hover:border-accent-secondary hover:text-accent-secondary"
             >
               <span>Synthesize with AI Agents &rarr;</span>
             </Link>
