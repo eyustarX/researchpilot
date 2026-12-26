@@ -195,6 +195,45 @@ class TestEvidenceAndReviewer(unittest.TestCase):
 
         self.assertEqual(len(result["research_gaps"]), 1)
 
+    def test_road_gap_taxonomy_skipped_for_unrelated_topics(self) -> None:
+        from app.agents.reviewer import _compute_coverage_gaps
+
+        battery_evidence = [
+            {
+                "paper_id": "doi:10.1000/bat1",
+                "methodology": "Techno-economic modeling of lithium-iron-phosphate storage",
+                "datasets": ["Microgrid Load Dataset"],
+                "key_findings": ["LFP lowers lifecycle cost for rural microgrids."],
+                "limitations": [],
+            }
+        ]
+        self.assertEqual(
+            _compute_coverage_gaps(
+                battery_evidence,
+                "What are the most effective battery storage technologies for rural microgrids?",
+            ),
+            [],
+        )
+
+        road_evidence = [
+            {
+                "paper_id": "doi:10.1000/road1",
+                "methodology": "YOLOv8 on paved urban highway imagery",
+                "datasets": ["RDD2022"],
+                "key_findings": ["High precision on potholes."],
+                "limitations": [],
+            }
+        ]
+        self.assertGreater(
+            len(
+                _compute_coverage_gaps(
+                    road_evidence,
+                    "How can ML improve road damage detection in developing countries?",
+                )
+            ),
+            0,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

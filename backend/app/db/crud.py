@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -421,6 +421,78 @@ def get_session_results(db: Session, session_id: UUID | str) -> dict[str, Any] |
         "created_at": session.created_at.isoformat() if session.created_at else None,
         "updated_at": session.updated_at.isoformat() if session.updated_at else None,
     }
+
+
+def list_sessions(
+    db: Session,
+    *,
+    status: str | None = "completed",
+    search: str | None = None,
+    limit: int = 24,
+) -> list[dict[str, Any]]:
+    """List research sessions with summary counts for the Discover / Library feed."""
+    bounded_limit = max(1, min(int(limit), 100))
+    stmt = select(ResearchSession)
+
+    if status and status != "all":
+        _validate_status(status)
+        stmt = stmt.where(ResearchSession.status == status)
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        stmt = stmt.where(
+            or_(
+                ResearchSession.question.ilike(pattern),
+            )
+        )
+
+    stmt = (
+        stmt.order_by(ResearchSession.updated_at.desc(), ResearchSession.created_at.desc())
+        .limit(bounded_limit)
+    )
+    sessions = list(db.scalars(stmt).all())
+    if not sessions:
+        return []
+
+    session_ids = [s.id for s in sessions]
+    count_rows = db.execute(
+        select(Paper.session_id, func.count(Paper.id))
+        .where(Paper.session_id.in_(session_ids))
+        .group_by(Paper.session_id)
+    ).all()
+    paper_counts = {row[0]: int(row[1]) for row in count_rows}
+
+    items: list[dict[str, Any]] = []
+    for session in sessions:
+        report = session.report if isinstance(session.report, dict) else {}
+        summary = str(report.get("executive_summary") or "").strip()
+        if len(summary) > 280:
+            summary = summary[:277].rstrip() + "..."
+        references = report.get("references") if isinstance(report.get("references"), list) else []
+        claims = report.get("claims") if isinstance(report.get("claims"), list) else []
+        contradictions = (
+            report.get("contradictions")
+            if isinstance(report.get("contradictions"), list)
+            else []
+        )
+        gaps = report.get("research_gaps") if isinstance(report.get("research_gaps"), list) else []
+
+        items.append(
+            {
+                "session_id": session.id,
+                "question": session.question,
+                "title": str(report.get("title") or session.question).strip(),
+                "executive_summary": summary,
+                "status": session.status,
+                "paper_count": max(paper_counts.get(session.id, 0), len(references)),
+                "claim_count": len(claims),
+                "contradiction_count": len(contradictions),
+                "gap_count": len(gaps),
+                "created_at": session.created_at.isoformat() if session.created_at else None,
+                "updated_at": session.updated_at.isoformat() if session.updated_at else None,
+            }
+        )
+    return items
 
 
 def delete_session(db: Session, session_id: UUID | str) -> bool:

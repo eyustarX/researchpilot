@@ -3,7 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import Navbar from "@/components/Navbar";
 import EvidenceMap from "@/components/EvidenceMap";
+import { getCoverTheme } from "@/components/CoverArtwork";
 import {
   ApiError,
   USE_MOCK,
@@ -13,6 +15,12 @@ import {
   type ReportReference,
   type ResearchReportResponse,
 } from "@/lib/api";
+import {
+  buildBibTeXDocument,
+  formatAPA,
+  formatBibTeX,
+  formatIEEE,
+} from "@/lib/citations";
 
 function getRefNumber(ref: ReportReference, fallbackIndex: number): number {
   return ref.number ?? ref.ref_number ?? fallbackIndex + 1;
@@ -50,6 +58,17 @@ function buildFallbackMarkdown(report: ResearchReportResponse): string {
   return lines.join("\n").trim() + "\n";
 }
 
+function inferReportCategory(text: string): string {
+  const lower = ` ${text} `.toLowerCase();
+  if (/machine learning|deep learning|neural|llm|vision|yolo|road damage|pothole/.test(lower)) return "AI & Vision";
+  if (/solar|battery|microgrid|renewable|energy|storage|photovoltaic/.test(lower)) return "Clean Energy";
+  if (/climate|heat island|tree canopy|carbon|flood|drought|emissions/.test(lower)) return "Climate";
+  if (/health|clinical|medical|disease|patient|diagnostic|triage/.test(lower)) return "Healthcare";
+  if (/crop|soil|agriculture|farm|irrigation|yield|pest/.test(lower)) return "Agriculture";
+  if (/education|student|learning|curriculum|classroom|school/.test(lower)) return "Education";
+  return "General";
+}
+
 function ResearchReportContent() {
   const params = useParams<{ id: string }>();
   const sessionId = params?.id ?? "";
@@ -59,6 +78,7 @@ function ResearchReportContent() {
     null
   );
   const [loading, setLoading] = useState(true);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; notReady: boolean } | null>(
     null
   );
@@ -97,61 +117,94 @@ function ResearchReportContent() {
     };
   }, [sessionId]);
 
-  function handleDownloadMarkdown() {
-    if (!report) return;
-    const content = report.markdown || buildFallbackMarkdown(report);
-    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+  function downloadFile(filename: string, content: string, mime: string) {
+    const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `researchpilot-${sessionId.slice(0, 8)}.md`;
+    anchor.download = filename;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
   }
 
+  function handleDownloadMarkdown() {
+    if (!report) return;
+    const content = report.markdown || buildFallbackMarkdown(report);
+    downloadFile(
+      `researchpilot-${sessionId.slice(0, 8)}.md`,
+      content,
+      "text/markdown;charset=utf-8"
+    );
+  }
+
+  function handleDownloadBib() {
+    if (!report) return;
+    downloadFile(
+      `researchpilot-${sessionId.slice(0, 8)}.bib`,
+      buildBibTeXDocument(report.references),
+      "application/x-bibtex;charset=utf-8"
+    );
+  }
+
+  async function copyCitation(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      // Clipboard blocked in restricted browser contexts.
+    }
+  }
+
   if (loading) {
     return (
-      <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
-        <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-6 sm:p-8">
-          <p className="text-sm text-text-muted">
-            Loading report and Evidence Map...
-          </p>
-        </main>
+      <div className="flex min-h-screen flex-col bg-background font-sans text-text">
+        <Navbar />
+        <div className="flex flex-1 items-center justify-center px-4 py-12">
+          <main className="w-full max-w-xl rounded-2xl border border-border bg-surface p-8 text-center">
+            <p className="text-sm text-text-muted">
+              Loading report and Evidence Map...
+            </p>
+          </main>
+        </div>
       </div>
     );
   }
 
   if (error || !report) {
     return (
-      <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
-        <main className="w-full min-w-0 max-w-[680px] space-y-4 rounded-2xl border border-border bg-surface p-6 sm:p-8">
-          <h1 className="font-serif text-2xl font-semibold tracking-tight text-text">
-            {error?.notReady
-              ? "Report is still being prepared"
-              : "Report unavailable"}
-          </h1>
-          <p className="text-sm text-text-muted">
-            {error?.message ?? "No report was found for this session."}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {error?.notReady && (
+      <div className="flex min-h-screen flex-col bg-background font-sans text-text">
+        <Navbar />
+        <div className="flex flex-1 items-center justify-center px-4 py-12">
+          <main className="w-full max-w-xl space-y-4 rounded-2xl border border-border bg-surface p-8">
+            <h1 className="font-serif text-2xl font-semibold tracking-tight text-text">
+              {error?.notReady
+                ? "Report is still being prepared"
+                : "Report unavailable"}
+            </h1>
+            <p className="text-sm text-text-muted">
+              {error?.message ?? "No report was found for this session."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {error?.notReady && (
+                <Link
+                  href={`/research/${encodeURIComponent(sessionId)}`}
+                  className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-accent-hover"
+                >
+                  View progress
+                </Link>
+              )}
               <Link
-                href={`/research/${encodeURIComponent(sessionId)}`}
-                className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+                href="/"
+                className="rounded-xl border border-border bg-transparent px-4 py-2 text-sm font-medium text-text transition-colors hover:border-accent hover:text-accent-hover"
               >
-                View progress
+                Back to Discover
               </Link>
-            )}
-            <Link
-              href="/"
-              className="rounded-xl border border-border bg-transparent px-4 py-2 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
-            >
-              New question
-            </Link>
-          </div>
-        </main>
+            </div>
+          </main>
+        </div>
       </div>
     );
   }
@@ -162,57 +215,79 @@ function ResearchReportContent() {
   });
 
   const methodologyComparisons = report.methodology_comparisons ?? [];
+  const category = inferReportCategory(`${report.title ?? ""} ${report.question}`);
+  const theme = getCoverTheme(category);
 
   return (
-    <div className="flex min-h-full w-full flex-1 justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12 print:bg-white print:p-0 print:text-black">
-      <main className="w-full min-w-0 max-w-[680px] space-y-6">
+    <div className="flex min-h-screen w-full flex-col bg-background font-sans text-text print:bg-white print:text-black">
+      <Navbar />
+
+      <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-12 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
             <Link
-              href="/"
-              className="text-sm font-medium text-text-muted transition-colors hover:text-accent-hover"
+              href="/explore"
+              className="font-medium text-text-muted transition-colors hover:text-accent-hover"
             >
-              &larr; New question
+              &larr; Library
             </Link>
             <Link
               href={`/research/${encodeURIComponent(sessionId)}`}
-              className="text-sm font-medium text-text-muted transition-colors hover:text-accent-hover"
+              className="font-medium text-text-muted transition-colors hover:text-accent-hover"
             >
               Progress
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {report.references.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadBib}
+                className="rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-text transition-colors hover:border-accent hover:text-accent-hover"
+              >
+                Download .bib
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDownloadMarkdown}
-              className="rounded-xl border border-accent bg-transparent px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+              className="rounded-xl border border-accent bg-transparent px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-hover"
             >
               Download Markdown
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-background transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
+              className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-background transition-colors hover:bg-accent-hover"
             >
               Print / Save PDF
             </button>
           </div>
         </div>
 
-        <header className="space-y-3 rounded-2xl border border-border bg-surface p-5 sm:p-7 print:border-0 print:bg-white print:p-0">
-          <div className="flex flex-wrap items-start gap-2.5">
-            <h1 className="min-w-0 flex-1 break-words font-serif text-2xl font-semibold leading-tight tracking-tight text-text sm:text-3xl print:text-black">
+        {/* 3D Editorial Header Banner */}
+        <header
+          className="relative overflow-hidden rounded-3xl border border-white/15 p-6 text-white shadow-[0_28px_60px_-24px_rgba(0,0,0,0.85)] sm:p-8 print:border-0 print:bg-white print:p-0 print:text-black print:shadow-none"
+          style={{ background: theme.gradient }}
+        >
+          <div className="rp-cover-spine pointer-events-none absolute inset-0 print:hidden" />
+          <div className="relative z-10 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-semibold text-slate-950">
+                {USE_MOCK ? "Mock Report" : "Live Report"}
+              </span>
+              <span className="rounded-full border border-white/20 bg-black/25 px-3 py-0.5 text-[11px] font-medium text-white/90">
+                {category} · {report.references.length} papers ·{" "}
+                {report.claims.length} claims
+              </span>
+            </div>
+            <h1 className="break-words font-serif text-2xl font-bold leading-tight tracking-tight sm:text-4xl print:text-black">
               {report.title || report.question}
             </h1>
-            {USE_MOCK && (
-              <span className="shrink-0 rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-text-muted print:hidden">
-                Mock data
-              </span>
-            )}
+            <p className="max-w-2xl break-words text-sm leading-relaxed text-white/80 print:text-zinc-600">
+              {report.question}
+            </p>
           </div>
-          <p className="break-words text-sm leading-relaxed text-text-muted print:text-zinc-600">
-            {report.question}
-          </p>
         </header>
 
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-5 sm:p-6 print:border-zinc-300 print:bg-white">
@@ -383,13 +458,15 @@ function ResearchReportContent() {
               {report.research_gaps.map((gap, index) => (
                 <li
                   key={index}
-                  className="flex gap-3 rounded-xl border border-border bg-background p-4 leading-relaxed text-text-muted print:border-zinc-200 print:bg-white print:text-zinc-800"
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 leading-relaxed text-text-muted sm:flex-row sm:items-center print:border-zinc-200 print:bg-white print:text-zinc-800"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                  />
                   <span className="min-w-0 break-words">{gap}</span>
+                  <Link
+                    href={`/?q=${encodeURIComponent(gap)}#create`}
+                    className="shrink-0 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-background print:hidden"
+                  >
+                    Research this gap &rarr;
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -419,7 +496,7 @@ function ResearchReportContent() {
                       <span className="shrink-0 font-semibold text-accent print:text-black">
                         [{refNum}]
                       </span>
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         {!USE_MOCK && reference.url ? (
                           <a
                             href={reference.url}
@@ -440,6 +517,29 @@ function ResearchReportContent() {
                           {reference.venue ? ` · ${reference.venue}` : ""}
                           {reference.doi ? ` · DOI: ${reference.doi}` : ""}
                         </p>
+                        <div className="flex flex-wrap gap-1.5 pt-1 print:hidden">
+                          {(
+                            [
+                              ["APA", formatAPA(reference)],
+                              ["IEEE", formatIEEE(reference, refNum)],
+                              ["BibTeX", formatBibTeX(reference, refNum)],
+                            ] as const
+                          ).map(([label, text]) => {
+                            const key = `${reference.paper_id}-${label}`;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => copyCitation(key, text)}
+                                className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] text-text-muted transition-colors hover:border-accent hover:text-accent-hover"
+                              >
+                                {copiedKey === key
+                                  ? `Copied ${label}!`
+                                  : `Copy ${label}`}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </li>
@@ -457,10 +557,8 @@ export default function ResearchReportPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full w-full flex-1 items-center justify-center overflow-x-hidden bg-background px-4 py-8 font-sans text-text sm:py-12">
-          <main className="w-full min-w-0 max-w-[680px] rounded-2xl border border-border bg-surface p-6 sm:p-8">
-            <p className="text-sm text-text-muted">Loading report...</p>
-          </main>
+        <div className="flex min-h-screen items-center justify-center bg-background font-sans text-sm text-text-muted">
+          Loading report...
         </div>
       }
     >

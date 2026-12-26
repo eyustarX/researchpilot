@@ -101,6 +101,30 @@ class ResearchReportResponse(BaseModel):
     references: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class ResearchLibraryItem(BaseModel):
+    """Lightweight summary item returned by GET /api/research for reading feeds."""
+
+    session_id: UUID
+    question: str
+    title: str
+    executive_summary: str = ""
+    category: str = "General"
+    status: ResearchStatus
+    paper_count: int = 0
+    claim_count: int = 0
+    contradiction_count: int = 0
+    gap_count: int = 0
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class ResearchLibraryResponse(BaseModel):
+    """List response for GET /api/research."""
+
+    items: list[ResearchLibraryItem] = Field(default_factory=list)
+    total: int = 0
+
+
 class EvidenceMapResponse(BaseModel):
     """Graph payload for GET /api/research/{session_id}/evidence-map."""
 

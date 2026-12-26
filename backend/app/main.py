@@ -17,6 +17,7 @@ from app.agents.state import ResearchState
 from app.db.crud import (
     create_session,
     get_session,
+    list_sessions,
     mark_session_failed,
     save_evidence_records,
     save_papers,
@@ -31,6 +32,8 @@ from app.schemas import (
     EvidenceMapResponse,
     HealthResponse,
     ResearchAcceptedResponse,
+    ResearchLibraryItem,
+    ResearchLibraryResponse,
     ResearchNotReadyResponse,
     ResearchReportResponse,
     ResearchRequest,
@@ -320,6 +323,48 @@ def health_check() -> JSONResponse | HealthResponse:
             content=HealthResponse(status="error", database="unavailable").model_dump(),
         )
     return HealthResponse(status="ok", database="ok")
+
+
+_CATEGORY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("AI & Vision", ("machine learning", "deep learning", "neural", "llm", "vision", "yolo", "ai ", "road damage", "pothole", "transformer")),
+    ("Clean Energy", ("solar", "battery", "microgrid", "renewable", "wind", "energy", "grid", "storage", "photovoltaic")),
+    ("Climate", ("climate", "heat island", "tree canopy", "urban", "carbon", "flood", "drought", "emissions", "warming")),
+    ("Healthcare", ("health", "clinical", "medical", "disease", "patient", "diagnostic", "hospital", "drug", "triage", "cancer")),
+    ("Agriculture", ("crop", "soil", "agriculture", "farm", "irrigation", "yield", "pest", "food security", "maize", "coffee")),
+    ("Education", ("education", "student", "learning", "curriculum", "classroom", "school", "teacher", "university")),
+)
+
+
+def _infer_category(question: str, title: str) -> str:
+    """Assign a clean browse category for a research report card."""
+    haystack = f" {question} {title} ".lower()
+    for category, keywords in _CATEGORY_RULES:
+        if any(keyword in haystack for keyword in keywords):
+            return category
+    return "General"
+
+
+@app.get(
+    "/api/research",
+    response_model=ResearchLibraryResponse,
+    tags=["Research"],
+)
+def get_research_library(
+    status_filter: str | None = "completed",
+    q: str | None = None,
+    limit: int = 24,
+    db: Session = Depends(get_db),
+) -> ResearchLibraryResponse:
+    """List persisted research reports for the Discover & Read library."""
+    rows = list_sessions(db, status=status_filter, search=q, limit=limit)
+    items = [
+        ResearchLibraryItem(
+            **row,
+            category=_infer_category(row["question"], row["title"]),
+        )
+        for row in rows
+    ]
+    return ResearchLibraryResponse(items=items, total=len(items))
 
 
 @app.post(

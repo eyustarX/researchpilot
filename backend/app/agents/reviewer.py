@@ -181,9 +181,32 @@ def _find_contradiction_candidates(evidence: list[dict[str, Any]]) -> list[dict[
     return candidates[:6]
 
 
-def _compute_coverage_gaps(evidence: list[dict[str, Any]]) -> list[str]:
-    """Check extracted evidence against a domain taxonomy to surface zero-coverage gaps."""
-    if not evidence:
+_ROAD_DOMAIN_KEYWORDS = (
+    "road",
+    "pavement",
+    "pothole",
+    "asphalt",
+    "crack detection",
+    "highway",
+    "street damage",
+    "surface distress",
+    "rdd2020",
+    "rdd2022",
+)
+
+
+def _is_road_damage_domain(question: str, evidence: list[dict[str, Any]]) -> bool:
+    """Return True only when the topic involves road/pavement damage detection."""
+    corpus = " ".join([question, *(_evidence_text(item) for item in evidence)]).lower()
+    return any(keyword in corpus for keyword in _ROAD_DOMAIN_KEYWORDS)
+
+
+def _compute_coverage_gaps(
+    evidence: list[dict[str, Any]],
+    question: str = "",
+) -> list[str]:
+    """Check road-damage evidence against domain taxonomy to surface zero-coverage gaps."""
+    if not evidence or not _is_road_damage_domain(question, evidence):
         return []
     combined_texts = [_evidence_text(item).lower() for item in evidence]
     gaps: list[str] = []
@@ -237,7 +260,7 @@ def _build_review_prompt(
         "pre_analysis_hints": {
             "topic_clusters": _cluster_evidence_findings(evidence),
             "contradiction_candidates": _find_contradiction_candidates(evidence),
-            "zero_coverage_dimensions": _compute_coverage_gaps(evidence),
+            "zero_coverage_dimensions": _compute_coverage_gaps(evidence, question),
         },
     }
     return (
@@ -346,7 +369,7 @@ def run_reviewer(
         )
 
         grounded = filter_grounded_review(raw_review, valid_paper_ids)
-        final_gaps = grounded.research_gaps or _compute_coverage_gaps(evidence)
+        final_gaps = grounded.research_gaps or _compute_coverage_gaps(evidence, question)
 
         result: ResearchState = {
             "claims": [c.model_dump() for c in grounded.claims],

@@ -53,6 +53,26 @@ export type ResearchStep =
 export type CitationStance = "supports" | "contradicts" | "contextual";
 export type ConfidenceLevel = "low" | "moderate" | "high";
 
+export interface ResearchLibraryItem {
+  session_id: string;
+  question: string;
+  title: string;
+  executive_summary: string;
+  category: string;
+  status: ResearchSessionStatus;
+  paper_count: number;
+  claim_count: number;
+  contradiction_count: number;
+  gap_count: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface ResearchLibraryResponse {
+  items: ResearchLibraryItem[];
+  total: number;
+}
+
 export interface ResearchAcceptedResponse {
   session_id: string;
   status: "queued";
@@ -139,6 +159,7 @@ export interface EvidenceMapNode {
   authors?: string[];
   year?: number | null;
   venue?: string | null;
+  source?: string | null;
   doi?: string | null;
   url?: string | null;
   methodology?: string;
@@ -200,6 +221,26 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return (await response.json()) as T;
+}
+
+export function fetchResearchLibrary(params?: {
+  q?: string;
+  limit?: number;
+}): Promise<ResearchLibraryResponse> {
+  if (USE_MOCK) {
+    return Promise.resolve({ items: [], total: 0 });
+  }
+
+  const query = new URLSearchParams();
+  query.set("status_filter", "completed");
+  query.set("limit", String(params?.limit ?? 24));
+  if (params?.q?.trim()) {
+    query.set("q", params.q.trim());
+  }
+
+  return requestJson<ResearchLibraryResponse>(
+    `/api/research?${query.toString()}`
+  );
 }
 
 export function startResearch(
