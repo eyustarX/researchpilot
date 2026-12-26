@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: researchpilot-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: dev
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: OPENALEX_EMAIL
+        sync: false
+      - key: MOCK_MODE
+        value: "false"
+      - key: USE_MOCK_AGENTS
+        value: "false"

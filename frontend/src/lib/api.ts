@@ -4,7 +4,7 @@ import {
   mockResearchStatus,
 } from "@/lib/mockResearch";
 
-export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
 const SESSION_STORAGE_PREFIX = "researchpilot-session-";
 const MOCK_STEP_SEQUENCE: Array<{ step: ResearchStep; progress: number }> = [
