@@ -14,7 +14,7 @@ export default function Navbar() {
           href="/"
           className="group inline-flex shrink-0 items-center gap-2.5 focus:outline-none"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/35 bg-accent/10 shadow-[0_0_24px_-6px_rgba(45,212,191,0.55)] transition-transform duration-300 group-hover:scale-105 group-hover:rotate-6">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-gradient-to-br from-accent/25 via-accent-secondary/25 to-accent-gold/20 shadow-[0_0_24px_-4px_rgba(255,107,74,0.55)] transition-transform duration-300 group-hover:scale-105 group-hover:rotate-6">
             <svg
               aria-hidden="true"
               viewBox="0 0 32 32"
@@ -30,7 +30,7 @@ export default function Navbar() {
               />
               <path
                 d="M21 11L18 18L11 21L14 14L21 11Z"
-                stroke="var(--accent)"
+                stroke="var(--accent-gold)"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
@@ -38,7 +38,7 @@ export default function Navbar() {
             </svg>
           </span>
           <span className="text-base font-semibold tracking-tight text-text sm:text-lg">
-            Research<span className="text-accent">Pilot</span>
+            Research<span className="bg-gradient-to-r from-accent via-pink-400 to-accent-secondary bg-clip-text text-transparent">Pilot</span>
           </span>
         </Link>
 
@@ -72,7 +72,7 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 rounded-full border border-border/80 bg-surface/70 px-3 py-1.5 text-[11px] font-medium text-text-muted md:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_#2dd4bf]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#ff6b4a]" />
           <span>OpenAlex · Crossref · arXiv</span>
         </div>
       </div>

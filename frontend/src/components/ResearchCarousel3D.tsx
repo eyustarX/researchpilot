@@ -18,7 +18,7 @@ export interface CarouselResearchCard {
   question: string;
   category: string;
   executiveSummary: string;
-  sourceLabel: "Live Report" | "Featured Brief";
+  sourceLabel: string;
   paperCount: number;
   claimCount: number;
   contradictionCount: number;
@@ -38,9 +38,13 @@ function getCircularOffset(index: number, activeIndex: number, count: number): n
 export default function ResearchCarousel3D({
   items,
   onInvestigateTopic,
+  onSelectItem,
+  ctaLabel = "Open & Read",
 }: {
   items: CarouselResearchCard[];
   onInvestigateTopic?: (question: string) => void;
+  onSelectItem?: (item: CarouselResearchCard) => void;
+  ctaLabel?: string;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [dragDeltaX, setDragDeltaX] = useState(0);
@@ -308,32 +312,59 @@ export default function ResearchCarousel3D({
               } ${absOffset > 2 ? "pointer-events-none" : "cursor-pointer"}`}
             >
               {isCenter ? (
-                <Link
-                  href={item.href}
-                  draggable={false}
-                  onClick={(e) => {
-                    if (didDragMoveRef.current) e.preventDefault();
-                  }}
-                  className="relative block h-full w-full rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  aria-label={`Open report: ${item.title}`}
-                >
-                  <CoverArtwork
-                    title={item.title}
-                    category={item.category}
-                    sourceLabel={item.sourceLabel}
-                    paperCount={item.paperCount}
-                    yearSpan={item.yearSpan}
-                    isActive
-                  />
-                  {/* Moving specular sheen across active card */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[22px] opacity-65 transition-opacity duration-300"
-                    style={{
-                      background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 56%)`,
+                onSelectItem ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!didDragMoveRef.current) onSelectItem(item);
                     }}
-                  />
-                </Link>
+                    className="relative block h-full w-full rounded-[22px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    aria-label={`Read paper: ${item.title}`}
+                  >
+                    <CoverArtwork
+                      title={item.title}
+                      category={item.category}
+                      sourceLabel={item.sourceLabel}
+                      paperCount={item.paperCount}
+                      yearSpan={item.yearSpan}
+                      isActive
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[22px] opacity-65 transition-opacity duration-300"
+                      style={{
+                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 56%)`,
+                      }}
+                    />
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href}
+                    draggable={false}
+                    onClick={(e) => {
+                      if (didDragMoveRef.current) e.preventDefault();
+                    }}
+                    className="relative block h-full w-full rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    aria-label={`Open report: ${item.title}`}
+                  >
+                    <CoverArtwork
+                      title={item.title}
+                      category={item.category}
+                      sourceLabel={item.sourceLabel}
+                      paperCount={item.paperCount}
+                      yearSpan={item.yearSpan}
+                      isActive
+                    />
+                    {/* Moving specular sheen across active card */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[22px] opacity-65 transition-opacity duration-300"
+                      style={{
+                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 56%)`,
+                      }}
+                    />
+                  </Link>
+                )
               ) : (
                 <div className="h-full w-full">
                   <CoverArtwork
@@ -447,13 +478,24 @@ export default function ResearchCarousel3D({
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2.5 md:flex-col md:items-stretch">
-          <Link
-            href={activeItem.href}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-background transition-all hover:-translate-y-0.5 hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
-          >
-            <span>Open &amp; Read</span>
-            <span aria-hidden="true">&rarr;</span>
-          </Link>
+          {onSelectItem ? (
+            <button
+              type="button"
+              onClick={() => onSelectItem(activeItem)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent via-pink-500 to-accent-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent"
+            >
+              <span>{ctaLabel}</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          ) : (
+            <Link
+              href={activeItem.href}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent via-pink-500 to-accent-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent"
+            >
+              <span>{ctaLabel}</span>
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
+          )}
           {onInvestigateTopic && (
             <button
               type="button"

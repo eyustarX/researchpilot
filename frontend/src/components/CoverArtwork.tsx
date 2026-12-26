@@ -19,59 +19,59 @@ export interface CoverTheme {
 const THEME_BY_CATEGORY: Record<string, CoverTheme> = {
   "AI & Vision": {
     gradient:
-      "linear-gradient(155deg, #06323a 0%, #0b4f5c 38%, #071929 100%)",
-    accentHex: "#2DD4BF",
-    glowRgba: "rgba(45, 212, 191, 0.42)",
+      "linear-gradient(150deg, #1b0d47 0%, #6d28d9 48%, #e11d74 100%)",
+    accentHex: "#F472B6",
+    glowRgba: "rgba(192, 38, 211, 0.48)",
     motif: "neural",
-    eyebrowColor: "#99F6E4",
+    eyebrowColor: "#FBCFE8",
   },
   "Clean Energy": {
     gradient:
-      "linear-gradient(155deg, #3b2006 0%, #8a4b0c 40%, #16100a 100%)",
-    accentHex: "#FBBF24",
-    glowRgba: "rgba(251, 191, 36, 0.38)",
+      "linear-gradient(150deg, #331006 0%, #c2410c 46%, #f59e0b 100%)",
+    accentHex: "#FDE047",
+    glowRgba: "rgba(249, 115, 22, 0.46)",
     motif: "energy",
-    eyebrowColor: "#FDE68A",
+    eyebrowColor: "#FEF08A",
   },
   Climate: {
     gradient:
-      "linear-gradient(155deg, #092c25 0%, #156651 42%, #091820 100%)",
-    accentHex: "#34D399",
-    glowRgba: "rgba(52, 211, 153, 0.38)",
+      "linear-gradient(150deg, #06302a 0%, #059669 48%, #06b6d4 100%)",
+    accentHex: "#6EE7B7",
+    glowRgba: "rgba(16, 185, 129, 0.44)",
     motif: "canopy",
     eyebrowColor: "#A7F3D0",
   },
   Healthcare: {
     gradient:
-      "linear-gradient(155deg, #3c0d24 0%, #881d4d 42%, #14091a 100%)",
-    accentHex: "#FB7185",
-    glowRgba: "rgba(251, 113, 133, 0.38)",
+      "linear-gradient(150deg, #3b0824 0%, #be123c 48%, #ff6b4a 100%)",
+    accentHex: "#FDA4AF",
+    glowRgba: "rgba(255, 107, 74, 0.46)",
     motif: "pulse",
     eyebrowColor: "#FECDD3",
   },
   Agriculture: {
     gradient:
-      "linear-gradient(155deg, #1d2d0a 0%, #4d6b18 42%, #0d160b 100%)",
-    accentHex: "#A3E635",
-    glowRgba: "rgba(163, 230, 53, 0.34)",
+      "linear-gradient(150deg, #1b2806 0%, #4d7c0f 48%, #eab308 100%)",
+    accentHex: "#D9F99D",
+    glowRgba: "rgba(163, 230, 53, 0.38)",
     motif: "grid",
-    eyebrowColor: "#D9F99D",
+    eyebrowColor: "#ECFCCB",
   },
   Education: {
     gradient:
-      "linear-gradient(155deg, #1f1747 0%, #4b31a3 42%, #0b0e26 100%)",
-    accentHex: "#A78BFA",
-    glowRgba: "rgba(167, 139, 250, 0.42)",
+      "linear-gradient(150deg, #0f1b4d 0%, #2563eb 48%, #38bdf8 100%)",
+    accentHex: "#7DD3FC",
+    glowRgba: "rgba(56, 189, 248, 0.44)",
     motif: "prism",
-    eyebrowColor: "#DDD6FE",
+    eyebrowColor: "#BAE6FD",
   },
   General: {
     gradient:
-      "linear-gradient(155deg, #0e2442 0%, #1e4b85 42%, #081122 100%)",
-    accentHex: "#38BDF8",
-    glowRgba: "rgba(56, 189, 248, 0.38)",
+      "linear-gradient(150deg, #251042 0%, #7c3aed 48%, #ff6b4a 100%)",
+    accentHex: "#FDBA74",
+    glowRgba: "rgba(168, 85, 247, 0.44)",
     motif: "prism",
-    eyebrowColor: "#BAE6FD",
+    eyebrowColor: "#FED7AA",
   },
 };
 

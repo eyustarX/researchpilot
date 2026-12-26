@@ -248,7 +248,7 @@ function HomeContent() {
             </div>
             <h1 className="font-serif text-3xl font-bold tracking-tight text-text sm:text-5xl">
               Explore research in{" "}
-              <span className="bg-gradient-to-r from-accent via-cyan-300 to-sky-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-accent via-pink-400 to-accent-secondary bg-clip-text text-transparent">
                 3D depth
               </span>
             </h1>
@@ -297,8 +297,9 @@ function HomeContent() {
         {/* Create New Research Studio */}
         <section
           id="create"
-          className="scroll-mt-24 rounded-[32px] border border-border/90 bg-gradient-to-b from-surface/95 to-[#0B1224] p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:p-8 lg:p-10"
+          className="rp-aurora-border scroll-mt-24 rounded-[34px] p-[1.5px] shadow-[0_30px_90px_-30px_rgba(168,85,247,0.45)]"
         >
+        <div className="rounded-[32.5px] bg-gradient-to-br from-[#131029] via-[#0E0B1E] to-[#190F22] p-6 sm:p-8 lg:p-10">
           <div className="mx-auto max-w-4xl space-y-7">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1.5">
@@ -364,18 +365,18 @@ function HomeContent() {
                     Searches real abstracts &amp; saves cited reports + Evidence
                     Map
                   </span>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-background transition-all hover:-translate-y-0.5 hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <span>
-                      {isSubmitting
-                        ? "Launching agents..."
-                        : "Start live research"}
-                    </span>
-                    <span aria-hidden="true">&rarr;</span>
-                  </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-accent via-pink-500 to-accent-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-10px_rgba(255,107,74,0.8)] transition-all hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <span>
+                        {isSubmitting
+                          ? "Launching agents..."
+                          : "Start live research"}
+                      </span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
                 </div>
               </div>
 
@@ -450,6 +451,7 @@ function HomeContent() {
               </div>
             )}
           </div>
+        </div>
         </section>
       </main>
     </div>

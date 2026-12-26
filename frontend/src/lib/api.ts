@@ -53,6 +53,26 @@ export type ResearchStep =
 export type CitationStance = "supports" | "contradicts" | "contextual";
 export type ConfidenceLevel = "low" | "moderate" | "high";
 
+export interface AcademicPaper {
+  paper_id: string;
+  title: string;
+  authors: string[];
+  year?: number | null;
+  venue?: string | null;
+  source: string;
+  doi?: string | null;
+  url?: string | null;
+  abstract?: string | null;
+}
+
+export interface PaperSearchResponse {
+  query: string;
+  items: AcademicPaper[];
+  total: number;
+  cached?: boolean;
+  warnings?: string[];
+}
+
 export interface ResearchLibraryItem {
   session_id: string;
   question: string;
@@ -221,6 +241,16 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return (await response.json()) as T;
+}
+
+export function fetchAcademicPapers(
+  query: string,
+  limit = 12
+): Promise<PaperSearchResponse> {
+  const params = new URLSearchParams();
+  params.set("q", query.trim());
+  params.set("limit", String(limit));
+  return requestJson<PaperSearchResponse>(`/api/papers?${params.toString()}`);
 }
 
 export function fetchResearchLibrary(params?: {

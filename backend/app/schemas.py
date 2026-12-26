@@ -125,6 +125,30 @@ class ResearchLibraryResponse(BaseModel):
     total: int = 0
 
 
+class PaperSearchItem(BaseModel):
+    """Normalized academic paper returned by GET /api/papers."""
+
+    paper_id: str
+    title: str
+    authors: list[str] = Field(default_factory=list)
+    year: int | None = None
+    venue: str | None = None
+    source: str
+    doi: str | None = None
+    url: str | None = None
+    abstract: str | None = None
+
+
+class PaperSearchResponse(BaseModel):
+    """Live OpenAlex / Crossref / arXiv paper search response."""
+
+    query: str
+    items: list[PaperSearchItem] = Field(default_factory=list)
+    total: int = 0
+    cached: bool = False
+    warnings: list[str] = Field(default_factory=list)
+
+
 class EvidenceMapResponse(BaseModel):
     """Graph payload for GET /api/research/{session_id}/evidence-map."""
 

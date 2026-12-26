@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #070B16;
-  --surface: #0F172A;
-  --surface-elevated: #162039;
-  --border: #243252;
-  --text: #E9EFFB;
-  --text-muted: #94A3C0;
-  --accent: #2DD4BF;
-  --accent-hover: #5EEAD4;
+  --background: #090814;
+  --surface: #131126;
+  --surface-elevated: #1D1938;
+  --border: #312B59;
+  --text: #F5F3FF;
+  --text-muted: #A69FC7;
+  --accent: #FF6B4A;
+  --accent-hover: #FF8C6B;
+  --accent-secondary: #A855F7;
+  --accent-gold: #FBBF24;
 }
 
 @theme inline {
@@ -21,6 +23,8 @@
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-gold: var(--accent-gold);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -39,13 +43,17 @@ body {
 }
 
 .rp-grid-bg {
+  background-color: var(--background);
   background-image:
-    radial-gradient(rgba(148, 163, 192, 0.08) 1px, transparent 1px);
-  background-size: 28px 28px;
+    radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 88% 16%, rgba(255, 107, 74, 0.18) 0%, transparent 36%),
+    radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.10) 0%, transparent 40%),
+    radial-gradient(rgba(196, 181, 253, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px;
 }
 
 .rp-stage-3d {
-  perspective: 1400px;
+  perspective: 1450px;
   perspective-origin: 50% 44%;
 }
 
@@ -67,24 +75,20 @@ body {
 .rp-cover-spine {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.05) 3%,
-    rgba(0, 0, 0, 0.3) 5.5%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 3%,
+    rgba(0, 0, 0, 0.36) 5.5%,
     rgba(255, 255, 255, 0) 9%
   );
 }
 
-@keyframes rp-float-slow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.rp-animate-float {
-  animation: rp-float-slow 5.5s ease-in-out infinite;
+.rp-aurora-border {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 107, 74, 0.55) 0%,
+    rgba(168, 85, 247, 0.5) 50%,
+    rgba(251, 191, 36, 0.45) 100%
+  );
 }
 
 * {

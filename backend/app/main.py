@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import logging
 import os
+import time
 from typing import Any
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.agents.graph import build_research_graph
+from app.agents.literature import discover_literature
 from app.agents.state import ResearchState
 from app.db.crud import (
     create_session,
@@ -31,6 +33,8 @@ from app.schemas import (
     ErrorDetailResponse,
     EvidenceMapResponse,
     HealthResponse,
+    PaperSearchItem,
+    PaperSearchResponse,
     ResearchAcceptedResponse,
     ResearchLibraryItem,
     ResearchLibraryResponse,
@@ -342,6 +346,63 @@ def _infer_category(question: str, title: str) -> str:
         if any(keyword in haystack for keyword in keywords):
             return category
     return "General"
+
+
+_PAPER_CACHE_TTL_SECONDS = 900
+_PAPER_SEARCH_CACHE: dict[tuple[str, int], tuple[float, list[dict[str, Any]], list[str]]] = {}
+
+
+@app.get(
+    "/api/papers",
+    response_model=PaperSearchResponse,
+    tags=["Research"],
+)
+def search_live_papers(
+    q: str = "machine learning road damage detection developing countries",
+    limit: int = 12,
+) -> PaperSearchResponse:
+    """Fetch real academic papers from OpenAlex, Crossref, and arXiv (cached 15 min)."""
+    cleaned_query = " ".join(q.split()).strip()
+    if len(cleaned_query) < 3:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Query parameter 'q' must be at least 3 characters.",
+        )
+    bounded_limit = max(1, min(int(limit), 20))
+    cache_key = (cleaned_query.lower(), bounded_limit)
+    now = time.monotonic()
+
+    cached_entry = _PAPER_SEARCH_CACHE.get(cache_key)
+    if cached_entry and now - cached_entry[0] < _PAPER_CACHE_TTL_SECONDS:
+        _, papers, warnings = cached_entry
+        return PaperSearchResponse(
+            query=cleaned_query,
+            items=[PaperSearchItem.model_validate(p) for p in papers],
+            total=len(papers),
+            cached=True,
+            warnings=warnings,
+        )
+
+    papers, warnings = discover_literature(
+        question=cleaned_query,
+        search_queries=[cleaned_query],
+        per_source_limit=min(bounded_limit, 8),
+        max_papers=bounded_limit,
+    )
+    if papers:
+        # Keep in-memory cache bounded on small free-tier instances.
+        if len(_PAPER_SEARCH_CACHE) >= 32:
+            oldest_key = min(_PAPER_SEARCH_CACHE, key=lambda k: _PAPER_SEARCH_CACHE[k][0])
+            _PAPER_SEARCH_CACHE.pop(oldest_key, None)
+        _PAPER_SEARCH_CACHE[cache_key] = (now, papers, warnings)
+
+    return PaperSearchResponse(
+        query=cleaned_query,
+        items=[PaperSearchItem.model_validate(p) for p in papers],
+        total=len(papers),
+        cached=False,
+        warnings=warnings,
+    )
 
 
 @app.get(
